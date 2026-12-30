@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { NewspaperNav } from "../components/NewspaperNav";
-import { DispatchBanner } from "../components/DispatchBanner";
+import { MarqueeCTA } from "../components/MarqueeCTA";
 import { Footer } from "../components/Footer";
 import { PROFILE } from "../data/portfolio";
 import { useLenis } from "../lib/useLenis";
@@ -16,15 +16,15 @@ export function LegalPage() {
   }, []);
 
   return (
-    <div className="min-h-[100dvh]">
-      <NewspaperNav />
+    <div className="min-h-[100dvh]" style={{ backgroundColor: "var(--paper-base)" }}>
+      <NewspaperNav mode="horizontal" />
 
       <main ref={mainRef} id="main-content" className="w-full overflow-x-clip">
-        <section className="safe-px pt-6 md:pt-8 pb-10">
+        <section className="pt-6 md:pt-8 pb-10 safe-px">
           <div data-reveal="mask" className="masthead-banner w-full mb-8">
             <h1
-              className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.9]"
-              style={{ fontSize: "clamp(2.35rem, 12vw, 12rem)" }}
+              className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.88]"
+              style={{ fontSize: "clamp(2.6rem, 15.5vw, 15.5rem)" }}
             >
               Legal Notice
             </h1>
@@ -32,7 +32,7 @@ export function LegalPage() {
 
           <p
             data-reveal="mask"
-            className="font-editorial text-[clamp(1.5rem,3.4vw,3.1rem)] leading-[1.15] max-w-[32ch] mb-10 md:mb-12"
+            className="font-editorial text-[clamp(1.5rem,3.6vw,3.4rem)] leading-[1.12] max-w-[32ch] mb-10 md:mb-12"
           >
             This portfolio is an original specimen edition created for {PROFILE.name}. All
             dummy project names, clients, notes, and email placeholders can be replaced prior to
@@ -50,7 +50,7 @@ export function LegalPage() {
               style={{ backgroundColor: "var(--rule-mid)" }}
             />
             <article data-stagger-item className="md:pr-10 md:border-r border-[var(--rule-mid)] space-y-4">
-              <h2 className="font-display font-extrabold uppercase text-[clamp(1.8rem,3.4vw,3rem)] leading-[0.9]">
+              <h2 className="font-display font-extrabold uppercase text-[clamp(1.9rem,3.6vw,3.2rem)] leading-[0.88]">
                 Specimen &amp; Privacy Notice
               </h2>
               <p className="dropcap font-body text-base md:text-lg leading-[1.6] opacity-90">
@@ -65,7 +65,7 @@ export function LegalPage() {
             </article>
 
             <article data-stagger-item className="md:pl-10 space-y-4">
-              <h2 className="font-display font-extrabold uppercase text-[clamp(1.8rem,3.4vw,3rem)] leading-[0.9]">
+              <h2 className="font-display font-extrabold uppercase text-[clamp(1.9rem,3.6vw,3.2rem)] leading-[0.88]">
                 Colophon &amp; Type Credits
               </h2>
               <p className="dropcap font-body text-base md:text-lg leading-[1.6] opacity-90">
@@ -81,7 +81,7 @@ export function LegalPage() {
           </div>
         </section>
 
-        <DispatchBanner />
+        <MarqueeCTA />
         <Footer />
       </main>
     </div>

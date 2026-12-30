@@ -1,5 +1,5 @@
 :root {
-  /* Core Palette (Warm Archival Newsprint & Vermilion Ink) */
+  /* Core Palette (Warm Vintage Broadsheet & Vermilion Ink) */
   --paper-base: #cdc6be;
   --paper-deep: #beb5ab;
   --paper-tint: #d3cbc2;
@@ -15,10 +15,10 @@
   --rule-strong: #1d1d1b;
   --rule-mid: rgba(29, 29, 27, 0.5);
   --rule-muted: rgba(29, 29, 27, 0.35);
-  --rule-faint: rgba(29, 29, 27, 0.2);
+  --rule-faint: rgba(29, 29, 27, 0.22);
 
-  /* Paper Grain */
-  --paper-grain-opacity: 0.28;
+  /* Paper Texture */
+  --paper-grain-opacity: 0.3;
 
   /* Typography Families (Free/OSS Equivalents) */
   --font-display: 'Big Shoulders Display', sans-serif;
@@ -32,9 +32,10 @@
   --radius-pill-sm: 8px;
   --radius-oval: 50%;
 
-  /* Responsive Chrome Dimensions (320px phone -> 1920px+ desktop) */
-  --nav-h: clamp(54px, 7.5dvh, 74px);
-  --page-px: clamp(12px, 2.4vw, 32px);
+  /* Responsive Chrome Dimensions */
+  --nav-h: clamp(58px, 8.8dvh, 82px);
+  --work-rail-w: clamp(72px, 10vh, 94px);
+  --page-px: clamp(14px, 2.2vw, 32px);
 
   /* Z-Index Map */
   --z-footer: 1;
@@ -47,6 +48,7 @@
   --z-paper: 90;
   --z-cursor: 95;
   --z-modal: 100;
+  --z-preloader: 120;
 
   /* Motion Tokens */
   --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -58,5 +60,5 @@
   --dur-drawer: 650ms;
   --dur-card-fan: 820ms;
   --dur-img-zoom: 900ms;
-  --dur-marquee: 26s;
+  --dur-marquee: 16s;
 }

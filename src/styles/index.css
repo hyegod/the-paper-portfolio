@@ -18,10 +18,6 @@
     scroll-padding-top: calc(var(--nav-h) + 16px);
   }
 
-  section[id] {
-    scroll-margin-top: calc(var(--nav-h) + 16px);
-  }
-
   body {
     margin: 0;
     min-height: 100dvh;
@@ -30,6 +26,10 @@
     font-family: var(--font-body);
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  section[id] {
+    scroll-margin-top: calc(var(--nav-h) + 16px);
   }
 
   a,
@@ -69,7 +69,7 @@
   }
 }
 
-/* Safe-Area Helpers for Modern Notched Phones */
+/* Safe-Area Helpers for Notched Phones */
 .safe-px {
   padding-left: max(var(--page-px), env(safe-area-inset-left));
   padding-right: max(var(--page-px), env(safe-area-inset-right));
@@ -90,7 +90,7 @@ img {
   transition: filter 300ms ease-out;
 }
 
-/* Seamless procedural newsprint grain overlay (offline inline SVG feTurbulence) */
+/* Dual Newsprint Pulp Grain (multiply on light paper + screen fiber speckle on dark ink) */
 .paper-grain {
   position: fixed;
   inset: 0;
@@ -98,11 +98,41 @@ img {
   pointer-events: none;
   opacity: var(--paper-grain-opacity);
   mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  background-size: 240px 240px;
+  background-image:
+    radial-gradient(circle at 18% 24%, rgba(120, 108, 92, 0.14), transparent 52%),
+    radial-gradient(circle at 82% 68%, rgba(108, 96, 80, 0.12), transparent 48%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.58'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 100% 100%, 240px 240px;
 }
 
-/* Display Typography Helpers */
+.ink-grain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-paper);
+  pointer-events: none;
+  opacity: 0.055;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.85'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+/* Silent refresh preloader mark: stays invisible on fast reloads (<260ms) */
+@keyframes preloader-mark-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 0.72;
+    transform: translateY(0);
+  }
+}
+.preloader-mark {
+  opacity: 0;
+  animation: preloader-mark-fade 400ms ease 260ms forwards;
+}
+
+/* Typography Helpers */
 .font-display {
   font-family: var(--font-display);
 }
@@ -116,7 +146,7 @@ img {
   font-family: var(--font-masthead);
 }
 
-/* Broadsheet Inverted Banner */
+/* Edge-to-Edge Broadsheet Inverted Banner */
 .masthead-banner {
   background-color: var(--ink-primary);
   color: var(--paper-base);
@@ -124,8 +154,8 @@ img {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding: 0.16em 0.14em 0.14em;
-  line-height: 0.92;
+  padding: 0.09em 0.08em 0.07em;
+  line-height: 0.84;
   letter-spacing: -0.025em;
   font-family: var(--font-display);
   font-weight: 800;
@@ -133,11 +163,9 @@ img {
   user-select: text;
 }
 
-/* Double-Ruled Archival Frame */
-.double-rule-box {
-  border: 1px solid var(--ink-primary);
-  outline: 1px solid var(--rule-mid);
-  outline-offset: -5px;
+/* Ruled Newspaper Display Line */
+.ruled-line {
+  border-bottom: 1px solid var(--rule-faint);
 }
 
 /* Inverted Broadsheet Drop Cap */
@@ -147,11 +175,11 @@ img {
   color: var(--paper-base);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 3em;
-  line-height: 0.84;
-  padding: 0.08em 0.16em 0.06em;
-  margin-right: 0.14em;
-  margin-top: 0.05em;
+  font-size: 3.15em;
+  line-height: 0.82;
+  padding: 0.09em 0.17em 0.07em;
+  margin-right: 0.15em;
+  margin-top: 0.06em;
   text-transform: uppercase;
 }
 
@@ -172,23 +200,23 @@ img {
   color: var(--accent-on-vermilion);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
+  font-size: 0.74rem;
+  letter-spacing: 0.045em;
   line-height: 1;
-  padding: 0.24em 0.46em 0.2em;
+  padding: 0.22em 0.44em 0.18em;
   text-transform: uppercase;
   border-radius: 0;
   flex-shrink: 0;
 }
 
-/* Responsive Oval Hairline CTA Button (safe down to 320px phones) */
+/* Oval Hairline CTA Button (centered label at rest, fluid down to 320px) */
 .oval-cta {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: clamp(68px, 10vw, 132px);
+  min-height: clamp(74px, 10.8vw, 146px);
   padding-inline: clamp(1.5rem, 4vw, 3.5rem);
   border: 1px solid var(--ink-primary);
   border-radius: 50%;
@@ -196,8 +224,8 @@ img {
   color: var(--ink-primary);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(1.3rem, 3.4vw, 3.1rem);
-  letter-spacing: -0.015em;
+  font-size: clamp(1.5rem, 3.8vw, 3.5rem);
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   text-align: center;
   overflow: hidden;
@@ -210,9 +238,9 @@ img {
 }
 .oval-cta .oval-arrow {
   position: absolute;
-  right: 11%;
+  right: 12%;
   display: inline-flex;
-  transform: translateX(-14px);
+  transform: translateX(-16px);
   opacity: 0;
   transition: transform 420ms var(--ease-expo-out), opacity 320ms ease;
 }
@@ -229,7 +257,7 @@ img {
   transform: translateX(-10px);
 }
 
-/* Subtle Dateline Ticker Ribbon */
+/* Infinite CTA Marquee */
 @keyframes broadsheet-marquee {
   from {
     transform: translate3d(0, 0, 0);
@@ -300,7 +328,23 @@ img {
   overflow: hidden;
 }
 
-/* Plate Crossfade */
+/* Vertical Writing Mode for /work Book Spines */
+.writing-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+/* Desktop-only Case Study shift when Gallery Drawer opens */
+.case-wrap {
+  transition: transform 620ms var(--ease-cubic-in-out);
+}
+@media (min-width: 1024px) {
+  .case-wrap-shifted {
+    transform: translateX(-18vw);
+  }
+}
+
+/* Gallery Drawer Plate Crossfade */
 @keyframes plate-crossfade {
   from {
     opacity: 0.35;
@@ -327,6 +371,10 @@ img {
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;
+  }
+  .preloader-mark {
+    animation: none;
+    opacity: 0;
   }
   *,
   *::before,

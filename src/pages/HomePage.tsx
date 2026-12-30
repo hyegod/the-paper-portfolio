@@ -1,40 +1,22 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { NewspaperNav } from "../components/NewspaperNav";
-import { InteractiveShowcase } from "../components/InteractiveShowcase";
+import { DragShowcase } from "../components/DragShowcase";
 import { PostageStamp } from "../components/PostageStamp";
-import { ShowcaseReel } from "../components/ShowcaseReel";
-import { SpecimenNotes } from "../components/SpecimenNotes";
-import { DispatchBanner } from "../components/DispatchBanner";
+import { ReviewDeck } from "../components/ReviewDeck";
+import { MarqueeCTA } from "../components/MarqueeCTA";
 import { Footer } from "../components/Footer";
 import { useTransition } from "../context/TransitionContext";
 import { EDITION_METRICS, MEDIA, PROFILE, PROJECTS } from "../data/portfolio";
 import { useLenis } from "../lib/useLenis";
 import { useEditorialMotion } from "../lib/useEditorialMotion";
 
-let hasPlayedIntro = false;
-
-const METHODOLOGY = [
-  {
-    step: "I.",
-    title: "Editorial Grid",
-    body: "Establish clear column hierarchy, generous paper margins, and calm typographic rhythm before ornament.",
-  },
-  {
-    step: "II.",
-    title: "Motion Choreography",
-    body: "Direct scroll reveals, masked display transitions, and tactile WebGL cues that reinforce reading order.",
-  },
-  {
-    step: "III.",
-    title: "Tactile Engineering",
-    body: "Deliver responsive interfaces tuned for 320px phones through wide desktops with strict accessibility.",
-  },
-];
+let hasPlayedHomeIntro = false;
 
 export function HomePage() {
   useLenis({ orientation: "vertical" });
-  const { navigateWithCurtain, openContact } = useTransition();
+  const { bootReady, navigateWithCurtain } = useTransition();
+  const sheetRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
 
   useEditorialMotion(mainRef);
@@ -43,265 +25,252 @@ export function HomePage() {
     document.title = `${PROFILE.name} : ${PROFILE.paperTitle}`;
   }, []);
 
-  // Desktop first-visit broadsheet press arrival timeline (cleared cleanly on complete)
+  // Broadsheet press-table arrival timeline triggered ONLY after all images & fonts are preloaded
   useEffect(() => {
+    if (!bootReady || hasPlayedHomeIntro) return;
+    const sheet = sheetRef.current;
     const main = mainRef.current;
-    if (!main || hasPlayedIntro) return;
+    if (!sheet || !main) return;
+
     const isDesktop = window.innerWidth >= 768;
     const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    hasPlayedIntro = true;
+    hasPlayedHomeIntro = true;
     if (!isDesktop || isReduced) return;
 
     const ctx = gsap.context(() => {
       const letters = main.querySelectorAll<HTMLElement>("[data-masthead-char]");
-      const heroFeature = main.querySelector<HTMLElement>("[data-hero-feature]");
 
       const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-
       tl.fromTo(
-        main,
-        { scale: 0.96, y: 18, opacity: 0.92 },
+        sheet,
+        { scale: 0.84, rotateZ: -3.2, y: "9vh", transformOrigin: "50% 45%" },
         {
           scale: 1,
+          rotateZ: 0,
           y: 0,
-          opacity: 1,
-          duration: 0.85,
+          duration: 1.15,
           ease: "expo.inOut",
-          clearProps: "transform,opacity",
+          clearProps: "transform",
         },
       );
 
       if (letters.length) {
         tl.fromTo(
           letters,
-          { yPercent: 112 },
+          { yPercent: 108 },
           {
             yPercent: 0,
-            duration: 0.74,
+            duration: 0.78,
             stagger: 0.032,
             ease: "expo.out",
             clearProps: "transform",
           },
-          "-=0.46",
+          "-=0.55",
         );
       }
-
-      if (heroFeature) {
-        tl.fromTo(
-          heroFeature,
-          { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.62, clearProps: "transform,opacity" },
-          "-=0.42",
-        );
-      }
-    }, main);
+    }, sheet);
 
     return () => ctx.revert();
-  }, []);
+  }, [bootReady]);
+
+  const topShowcase = PROJECTS.slice(0, 6);
+  const bottomShowcase = PROJECTS.slice(2, 8);
+  const upcomingProject = PROJECTS[1];
 
   return (
-    <div className="min-h-[100dvh]">
-      <NewspaperNav />
+    <div className="min-h-[100dvh]" style={{ backgroundColor: "var(--ink-primary)" }}>
+      <div
+        ref={sheetRef}
+        className="min-h-[100dvh]"
+        style={{ backgroundColor: "var(--paper-base)" }}
+      >
+        <NewspaperNav mode="horizontal" />
 
-      <main ref={mainRef} id="main-content" className="w-full overflow-x-clip">
-        {/* Chapter 1: Front-Page Issue Ears, Inverted Masthead & Asymmetric Hero */}
-        <section aria-label="Front page masthead and introduction" className="safe-px pt-4 sm:pt-6 pb-10 md:pb-14">
-          {/* Broadsheet issue-ear row */}
-          <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-[var(--rule-mid)] text-[10px] sm:text-xs font-display uppercase tracking-[0.12em]">
-            <span className="truncate">Issue 01 · Specimen Edition</span>
-            <span className="hidden sm:inline opacity-70">{PROFILE.location}</span>
-            <span className="inline-flex items-center gap-1.5 shrink-0">
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: "var(--accent-vermilion)" }}
-              />
-              Available {PROFILE.editionDate}
-            </span>
-          </div>
+        <main ref={mainRef} id="main-content" className="w-full overflow-x-clip">
+          {/* Beat 1: Top 3-Column Editorial Drag Strip */}
+          <DragShowcase
+            projects={topShowcase}
+            centerTitle="All Work!"
+            centerSubtitle="A featured selection of recent specimen works."
+            tip="TIP! Drag sideways to navigate"
+          />
 
-          {/* Full-bleed inverted masthead (fluid safe down to 320px) */}
-          <div className="masthead-banner w-full mb-6 md:mb-8">
-            <h1
-              aria-label={PROFILE.masthead}
-              className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.88] flex justify-center overflow-hidden"
-              style={{ fontSize: "clamp(2.85rem, 18.5vw, 19rem)" }}
-            >
-              {PROFILE.masthead.split("").map((char, idx) => (
-                <span key={`${char}-${idx}`} aria-hidden="true" className="inline-block overflow-hidden">
-                  <span data-masthead-char className="inline-block">
-                    {char}
+          {/* Beat 2: Full-Bleed Edge-Filling Inverted Masthead */}
+          <section aria-label="Masthead banner" className="safe-px">
+            <div className="masthead-banner w-full">
+              <h1
+                aria-label={PROFILE.masthead}
+                className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.86] flex justify-center overflow-hidden"
+                style={{ fontSize: "clamp(3.3rem, 20.6vw, 24rem)" }}
+              >
+                {PROFILE.masthead.split("").map((char, idx) => (
+                  <span key={`${char}-${idx}`} aria-hidden="true" className="inline-block overflow-hidden">
+                    <span data-masthead-char className="inline-block">
+                      {char}
+                    </span>
                   </span>
-                </span>
-              ))}
-            </h1>
-          </div>
+                ))}
+              </h1>
+            </div>
+          </section>
 
-          {/* Original 2-column Asymmetric Hero Feature */}
-          <div
-            data-hero-feature
-            className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-stretch"
+          {/* Beat 3: Asymmetric 1/3 – 2/3 Artist Spread */}
+          <section
+            aria-label="Profile overview"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 py-10 md:py-14 safe-px"
           >
-            {/* Left: Framed Hero Portrait + Caption Bar + Postage Seal */}
-            <div className="md:col-span-7 flex flex-col">
-              <div className="relative border border-[#1d1d1b] bg-[#7d6b5d] overflow-hidden aspect-[4/3]">
-                <div data-parallax className="w-full h-full">
+            <div
+              className="lg:col-span-4 flex flex-col justify-between lg:pr-8 lg:border-r"
+              style={{ borderColor: "var(--rule-mid)" }}
+            >
+              <div>
+                <h2
+                  data-reveal="mask"
+                  className="font-display font-extrabold uppercase text-[clamp(2.9rem,6.5vw,6.8rem)] leading-[0.84] mb-5"
+                >
+                  <span className="block ruled-line pb-1">Interactive</span>
+                  <span className="block ruled-line pt-1 pb-1">Artist!</span>
+                </h2>
+                <div
+                  data-reveal="plate"
+                  data-parallax
+                  className="border border-[#1d1d1b] overflow-hidden aspect-[3/4] bg-[#7d6b5d] mb-5"
+                >
                   <img
-                    src={MEDIA.portraitMain}
-                    alt={`Editorial portrait illustration of ${PROFILE.name}`}
-                    width={1024}
-                    height={768}
-                    fetchPriority="high"
+                    src={MEDIA.portraitSide}
+                    alt="Editorial profile illustration wearing geometric brass spectacles"
+                    width={600}
+                    height={800}
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
-                <div className="hidden sm:block absolute bottom-3 right-3 w-16 md:w-20 lg:w-24">
-                  <PostageStamp className="w-full" />
-                </div>
               </div>
-              <div className="flex items-center justify-between gap-2 pt-2 text-[11px] font-display uppercase tracking-[0.12em] opacity-75">
-                <span>FIG. 01 · {PROFILE.name}</span>
-                <span>Frontispiece · {PROFILE.editionDate}</span>
-              </div>
+              <p
+                data-reveal="mask"
+                className="dropcap font-body text-[clamp(1.05rem,1.42vw,1.38rem)] leading-[1.46] opacity-90"
+              >
+                As a multidisciplinary independent creator, {PROFILE.name} focuses on crafting
+                memorable digital publications through expressive typography, deliberate motion,
+                and tactile front-end engineering.
+              </p>
             </div>
 
-            {/* Right: Manifesto Lead + Numbered Discipline Index + Dual CTAs */}
-            <div className="md:col-span-5 flex flex-col justify-between gap-6">
-              <div className="space-y-5">
-                <p className="font-editorial text-[clamp(1.65rem,3.1vw,2.75rem)] leading-[1.1] tracking-[-0.015em]">
-                  Independent design &amp; creative engineering crafting tactile editorial websites
-                  for brands, studios, and publications.
-                </p>
-
-                <ul className="divide-y divide-[var(--rule-faint)] border-y border-[var(--rule-mid)]">
-                  {PROFILE.roles.map((role, idx) => (
-                    <li
-                      key={role}
-                      className="flex items-center justify-between gap-3 py-2.5 text-sm sm:text-base"
-                    >
-                      <span className="font-display font-extrabold uppercase tracking-[0.02em] text-lg sm:text-xl leading-none">
-                        {role.replace(/\.$/, "")}
-                      </span>
-                      <span className="font-body text-xs opacity-60 shrink-0">
-                        0{idx + 1}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row gap-3">
-                <a
-                  href="/work"
-                  data-cursor="OPEN"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
-                  }}
-                  className="flex-1 inline-flex items-center justify-between gap-2 px-5 py-3 min-h-[48px] bg-[#1d1d1b] text-[#cdc6be] font-display font-extrabold uppercase text-base tracking-[0.08em] hover:bg-[#c03f13] hover:text-white transition-colors"
-                >
-                  <span>Explore Archive</span>
-                  <span aria-hidden="true">→</span>
-                </a>
-                <button
-                  type="button"
-                  data-cursor="WRITE"
-                  onClick={() => openContact("New Project Inquiry")}
-                  className="flex-1 inline-flex items-center justify-center px-5 py-3 min-h-[48px] border border-[#1d1d1b] font-display font-extrabold uppercase text-base tracking-[0.08em] hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
-                >
-                  Send Dispatch
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Chapter 2: Original Split-Ledger Folio Desk */}
-        <InteractiveShowcase projects={PROJECTS.slice(0, 6)} />
-
-        {/* Chapter 3: The Craft Column, Studio Method & Vertical Edition Ledger */}
-        <section
-          aria-label="Craft and methodology"
-          className="w-full py-10 md:py-16 safe-px border-t"
-          style={{ borderColor: "var(--rule-mid)" }}
-        >
-          <div data-reveal="mask" className="masthead-banner w-full mb-8 md:mb-10">
-            <h2
-              className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.9]"
-              style={{ fontSize: "clamp(2.3rem, 11vw, 9.5rem)" }}
-            >
-              Craft &amp; Method
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 items-start">
-            {/* Col 1: Portrait & Philosophy */}
-            <div className="lg:col-span-4 space-y-5">
+            <div className="lg:col-span-8 lg:pl-8 flex flex-col justify-between">
               <div
                 data-reveal="plate"
                 data-parallax
-                className="border border-[#1d1d1b] overflow-hidden aspect-[4/5] bg-[#7d6b5d]"
+                className="border border-[#1d1d1b] overflow-hidden aspect-[4/3] bg-[#7d6b5d] mb-6"
               >
                 <img
-                  src={MEDIA.portraitSide}
-                  alt="Editorial profile study wearing brass spectacles"
-                  width={600}
-                  height={750}
+                  src={MEDIA.portraitMain}
+                  alt={`Editorial portrait illustration of ${PROFILE.name}`}
+                  width={1024}
+                  height={768}
+                  fetchPriority="high"
                   className="w-full h-full object-cover object-top"
                 />
               </div>
-              <p className="dropcap font-body text-base sm:text-lg leading-[1.52] opacity-90">
-                Every build begins with calm grid proportions and legible typography before motion
-                or interactive shaders are introduced. Technology stays quiet so the narrative
-                remains unmistakably human.
-              </p>
+              <div data-reveal="stagger" className="space-y-0.5">
+                {PROFILE.roles.map((role, idx) => (
+                  <p
+                    key={role}
+                    data-stagger-item
+                    className={`font-display font-extrabold uppercase text-[clamp(2rem,5.8vw,6rem)] leading-[0.88] tracking-[-0.02em] ruled-line py-1 ${
+                      idx === PROFILE.roles.length - 1 ? "ink-underline" : ""
+                    }`}
+                  >
+                    {role}
+                  </p>
+                ))}
+              </div>
             </div>
+          </section>
 
-            {/* Col 2: 3-Stage Numbered Methodology */}
-            <div data-reveal="stagger" className="lg:col-span-4 space-y-6">
-              <p className="font-display font-extrabold uppercase text-xs tracking-[0.14em] text-[#c03f13]">
-                How Each Edition Is Built
-              </p>
-              {METHODOLOGY.map((item) => (
-                <article
-                  key={item.step}
-                  data-stagger-item
-                  className="relative pt-4 space-y-2"
+          {/* Beat 4: Edge-Filling WEBSITE Block + Serrated Postage Stamp */}
+          <section
+            aria-label="Practice statement"
+            className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch py-6 md:py-8 safe-px"
+          >
+            <div data-reveal="mask" className="md:col-span-9 masthead-banner">
+              <h2
+                className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.86]"
+                style={{ fontSize: "clamp(3.2rem, 17.5vw, 19rem)" }}
+              >
+                Website
+              </h2>
+            </div>
+            <div className="md:col-span-3 flex items-center justify-center">
+              <PostageStamp className="w-[min(210px,54vw)] md:w-full max-w-[230px]" />
+            </div>
+          </section>
+
+          {/* Beat 5: Upcoming Next + Craft Plate + Think Create Deliver & Oval ALL WORK */}
+          <section
+            aria-label="Featured entry and philosophy"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 py-10 md:py-14 relative safe-px"
+          >
+            <div
+              data-reveal="rule"
+              aria-hidden="true"
+              className="absolute top-0 left-[var(--page-px)] right-[var(--page-px)] h-px"
+              style={{ backgroundColor: "var(--rule-mid)" }}
+            />
+            <div
+              className="lg:col-span-8 lg:pr-8 lg:border-r flex flex-col gap-8"
+              style={{ borderColor: "var(--rule-mid)" }}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
+                <div className="sm:col-span-5 sm:pr-5 sm:border-r border-[var(--rule-mid)]">
+                  <h2
+                    data-reveal="mask"
+                    className="font-display font-extrabold uppercase text-[clamp(2.2rem,4vw,3.8rem)] leading-[0.86] mb-3"
+                  >
+                    Upcoming Next
+                  </h2>
+                  <p className="font-editorial text-[clamp(1.3rem,2vw,1.95rem)] leading-[1.12] mb-4">
+                    Fresh entry : a selected specimen from the latest digital release.
+                  </p>
+                  <p className="text-xs font-body opacity-75">
+                    <strong className="font-display uppercase tracking-wider text-sm mr-1">Tip!</strong>
+                    Click the plate to explore
+                  </p>
+                </div>
+                <a
+                  href={`/work/${upcomingProject.slug}`}
+                  data-cursor="VIEW"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void navigateWithCurtain(`/work/${upcomingProject.slug}`, {
+                      color: "#1d1d1b",
+                      image: upcomingProject.heroImage,
+                    });
+                  }}
+                  className="sm:col-span-7 group block"
                 >
                   <div
-                    data-reveal="rule"
-                    aria-hidden="true"
-                    className="absolute top-0 left-0 right-0 h-px"
-                    style={{ backgroundColor: "var(--rule-strong)" }}
-                  />
-                  <div className="flex items-baseline gap-3">
-                    <span className="font-editorial text-2xl text-[#c03f13]">{item.step}</span>
-                    <h3 className="font-display font-extrabold uppercase text-2xl sm:text-3xl leading-[0.9]">
-                      {item.title}
-                    </h3>
+                    data-reveal="plate"
+                    className="border border-[#1d1d1b] overflow-hidden aspect-[16/9] bg-[#beb5ab] mb-3"
+                  >
+                    <img
+                      src={upcomingProject.thumbImage}
+                      alt={upcomingProject.title}
+                      width={640}
+                      height={360}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
                   </div>
-                  <p className="font-body text-sm sm:text-base leading-[1.52] opacity-85">
-                    {item.body}
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="font-display text-2xl uppercase group-hover:text-[#c03f13] transition-colors">
+                      {upcomingProject.title}
+                    </h3>
+                    <span className="badge-new">New</span>
+                  </div>
+                  <p className="font-body text-sm leading-[1.45] opacity-85">
+                    {upcomingProject.summary}
                   </p>
-                </article>
-              ))}
+                </a>
+              </div>
 
-              <a
-                href="/about"
-                data-cursor="OPEN"
-                onClick={(e) => {
-                  e.preventDefault();
-                  void navigateWithCurtain("/about", { color: "#1d1d1b" });
-                }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] border border-[#1d1d1b] font-display font-extrabold uppercase text-sm tracking-[0.1em] hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors mt-2"
-              >
-                <span>Read Studio Profile</span>
-                <span aria-hidden="true">→</span>
-              </a>
-            </div>
-
-            {/* Col 3: Architectural Craft Plate + Vertical Archival Edition Ledger (320px collision-free) */}
-            <div className="md:col-span-2 lg:col-span-4 space-y-6">
               <div
                 data-reveal="plate"
                 data-parallax
@@ -310,56 +279,186 @@ export function HomePage() {
                 <img
                   src={MEDIA.craftCollage}
                   alt="Architectural shadow and travertine craft study"
-                  width={960}
-                  height={600}
+                  width={1024}
+                  height={640}
                   className="w-full h-full object-cover"
                 />
               </div>
+            </div>
 
-              <div className="double-rule-box p-4 sm:p-5 bg-[var(--paper-tint)]">
-                <p className="font-display font-extrabold uppercase text-xs tracking-[0.14em] opacity-75 mb-3">
-                  Archival Ledger
+            <div className="lg:col-span-4 lg:pl-8 flex flex-col justify-between gap-8">
+              <div>
+                <h2
+                  data-reveal="mask"
+                  className="font-display font-extrabold uppercase text-[clamp(2.8rem,5.4vw,5.6rem)] leading-[0.84] mb-6"
+                >
+                  <span className="block ruled-line pb-1">Think, Create</span>
+                  <span className="block pt-1">Deliver</span>
+                </h2>
+                <p className="dropcap font-body text-[clamp(1.05rem,1.4vw,1.35rem)] leading-[1.48] mb-5">
+                  A strong digital project emerges from clear structure and honest collaboration.
+                  I design, develop, and deliver editorial websites built for clarity and longevity.
                 </p>
-                <div data-reveal="stagger" className="divide-y divide-[var(--rule-faint)]">
-                  {EDITION_METRICS.map((m) => (
-                    <div
-                      key={m.labelMain}
-                      data-stagger-item
-                      className="flex items-center justify-between gap-4 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-body text-[11px] uppercase tracking-[0.08em] opacity-70 leading-tight">
-                          {m.labelTop}
-                        </p>
-                        <p className="font-display font-extrabold uppercase text-xl leading-none mt-0.5">
-                          {m.labelMain}
-                        </p>
-                      </div>
-                      <span
-                        data-count={Number(m.value)}
-                        data-count-pad={2}
-                        className="font-display font-black text-4xl sm:text-5xl leading-none shrink-0"
-                      >
-                        {m.value}
-                      </span>
-                    </div>
-                  ))}
+                <p className="font-body text-[clamp(1rem,1.3vw,1.25rem)] leading-[1.5] opacity-90">
+                  Like a print artisan, each build starts with raw grid proportions and typography
+                  before motion and interactive shaders are layered with restraint.
+                </p>
+              </div>
+
+              <a
+                href="/work"
+                data-magnetic
+                data-cursor="OPEN"
+                onClick={(e) => {
+                  e.preventDefault();
+                  void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
+                }}
+                className="oval-cta"
+              >
+                <span className="oval-label">All Work</span>
+                <span className="oval-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </section>
+
+          {/* Beat 6: 4-Column Newspaper Edition Numbers Strip (zero 320px collision) */}
+          <section
+            aria-label="Specimen edition numbers"
+            className="py-8 md:py-10 relative safe-px"
+          >
+            <div
+              data-reveal="rule"
+              aria-hidden="true"
+              className="absolute top-0 left-0 right-0 h-px"
+              style={{ backgroundColor: "var(--rule-mid)" }}
+            />
+            <div
+              data-reveal="rule"
+              aria-hidden="true"
+              className="absolute bottom-0 left-0 right-0 h-px"
+              style={{ backgroundColor: "var(--rule-mid)" }}
+            />
+            <div
+              data-reveal="stagger"
+              className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4"
+            >
+              {EDITION_METRICS.map((m) => (
+                <div
+                  key={m.labelMain}
+                  data-stagger-item
+                  className="flex items-center justify-between lg:justify-center gap-4 px-2"
+                >
+                  <div className="min-w-0">
+                    <p className="font-body text-xs md:text-sm uppercase tracking-[0.08em] opacity-80">
+                      {m.labelTop}
+                    </p>
+                    <p className="font-display font-extrabold uppercase text-[clamp(2rem,3.4vw,3.4rem)] leading-[0.88]">
+                      {m.labelMain}
+                    </p>
+                  </div>
+                  <span
+                    data-count={Number(m.value)}
+                    data-count-pad={2}
+                    className="font-display font-black text-[clamp(3.6rem,6.8vw,6.6rem)] leading-[0.8] shrink-0"
+                  >
+                    {m.value}
+                  </span>
                 </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Beat 7: Typographic Poster Collage (THE PIXEL / CRAFT / ARTISAN) */}
+          <section
+            aria-label="Editorial typographic statement"
+            className="py-10 md:py-16 space-y-6 safe-px"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div className="md:col-span-6 flex items-center gap-4">
+                <div
+                  data-reveal="plate"
+                  className="hidden sm:block w-28 md:w-36 aspect-[3/4] border border-[#1d1d1b] overflow-hidden shrink-0 bg-[#7d6b5d]"
+                >
+                  <img
+                    src={MEDIA.portraitSide}
+                    alt="Editorial profile close-up"
+                    width={240}
+                    height={320}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+                <h2
+                  data-reveal="mask"
+                  className="font-display font-extrabold uppercase text-[clamp(3.8rem,10.5vw,10rem)] leading-[0.82]"
+                >
+                  The
+                  <br />
+                  Pixel
+                </h2>
+              </div>
+              <div
+                data-reveal="plate"
+                data-parallax
+                className="md:col-span-6 border border-[#1d1d1b] overflow-hidden aspect-[4/3] bg-[#7d6b5d]"
+              >
+                <img
+                  src={MEDIA.portraitMain}
+                  alt="Editorial portrait print plate"
+                  width={800}
+                  height={600}
+                  className="w-full h-full object-cover object-top"
+                />
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* Chapter 4: Original Darkroom Contact Sheet Strip */}
-        <ShowcaseReel projects={PROJECTS.slice(0, 8)} />
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+              <div data-reveal="mask" className="md:col-span-8 masthead-banner">
+                <h2
+                  className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.86]"
+                  style={{ fontSize: "clamp(3.4rem, 15.5vw, 15rem)" }}
+                >
+                  Artisan
+                </h2>
+              </div>
+              <div className="md:col-span-4 flex flex-col justify-center gap-3">
+                <p className="font-body text-[clamp(1rem,1.25vw,1.2rem)] leading-[1.45] opacity-90">
+                  Placeholder specimen edition prepared for{" "}
+                  <strong className="font-semibold">{PROFILE.name}</strong>. Replace dummy
+                  collaborations, notes, and case studies anytime inside{" "}
+                  <code className="text-xs px-1 py-0.5 bg-[var(--paper-deep)]">
+                    src/data/portfolio.ts
+                  </code>
+                  .
+                </p>
+                <p
+                  data-reveal="mask"
+                  className="font-display font-extrabold uppercase text-[clamp(2.2rem,3.6vw,3.5rem)] leading-[0.88]"
+                >
+                  Editorial Craft
+                </p>
+                <p className="font-body text-sm opacity-75">
+                  Paper Texture • Hairline Rules • On-Demand WebGL • Single Lenis Engine
+                </p>
+              </div>
+            </div>
+          </section>
 
-        {/* Chapter 5: Original Editorial Press-Clipping Reader */}
-        <SpecimenNotes />
+          {/* Beat 8: 4-Card Overlapping Coupon Deck */}
+          <ReviewDeck />
 
-        {/* Chapter 6: Closing Dispatch Callout + Colophon Footer */}
-        <DispatchBanner />
-        <Footer />
-      </main>
+          {/* Beat 9: Bottom 3-Column Highlight Strip */}
+          <DragShowcase
+            projects={bottomShowcase}
+            centerTitle="All Work!"
+            centerSubtitle="Handpicked highlights spanning recent editions."
+            tip="TIP! Drag or click sides to explore"
+          />
+
+          {/* Beat 10: Infinite CTA Marquee + Single-Row Colophon */}
+          <MarqueeCTA />
+          <Footer />
+        </main>
+      </div>
     </div>
   );
 }

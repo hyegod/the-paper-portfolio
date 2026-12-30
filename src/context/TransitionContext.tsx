@@ -4,6 +4,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type Lenis from "lenis";
 import { PaperCurtainController } from "../lib/paperCurtain";
+import { preloadSiteAssets } from "../lib/preloader";
+import { PROFILE } from "../data/portfolio";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,6 +16,7 @@ interface NavigateOptions {
 }
 
 interface TransitionContextValue {
+  bootReady: boolean;
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
   toggleMenu: () => void;
@@ -41,11 +44,13 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
   const location = useLocation();
   const curtainHostRef = useRef<HTMLDivElement | null>(null);
   const fallbackWipeRef = useRef<HTMLDivElement | null>(null);
+  const preloaderRef = useRef<HTMLDivElement | null>(null);
   const controllerRef = useRef<PaperCurtainController | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const busyRef = useRef(false);
 
+  const [bootReady, setBootReady] = useState(false);
   const [menuOpen, setMenuOpenState] = useState(false);
   const [instantMenuClose, setInstantMenuClose] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -81,10 +86,11 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
     [rememberTrigger],
   );
 
-  // Initialize single on-demand WebGL curtain controller on a host container (StrictMode-safe)
+  // Initialize single on-demand WebGL curtain controller (StrictMode-safe) + silent refresh preloader
   useEffect(() => {
     const host = curtainHostRef.current;
     if (!host) return;
+
     const controller = new PaperCurtainController(host, {
       color: "#1d1d1b",
       background: "#1d1d1b",
@@ -100,7 +106,75 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       rippedHeight: 0.08,
     });
     controllerRef.current = controller;
+
+    let cancelled = false;
+    const hideVeil = () => {
+      const veil = preloaderRef.current;
+      if (!veil) return;
+      veil.style.opacity = "0";
+      veil.style.visibility = "hidden";
+      veil.style.pointerEvents = "none";
+    };
+
+    const runBootPreload = async () => {
+      await preloadSiteAssets(1600);
+      if (cancelled) return;
+
+      ScrollTrigger.refresh();
+      setBootReady(true);
+
+      const veil = preloaderRef.current;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const isHomeDesktop = window.location.pathname === "/" && window.innerWidth >= 768;
+
+      if (!veil || reduced) {
+        hideVeil();
+        return;
+      }
+
+      veil.style.pointerEvents = "none";
+
+      if (isHomeDesktop) {
+        // Softly drop the ink veil so HomePage's broadsheet press-table arrival shines cleanly
+        gsap.to(veil, {
+          opacity: 0,
+          duration: 0.28,
+          ease: "power2.out",
+          onComplete: hideVeil,
+        });
+      } else if (controller.isAvailable()) {
+        // Subpages & mobile tear open with WebGL newsprint fibers after everything is preloaded
+        controller.setColor("#1d1d1b");
+        controller.setHorizontal(false);
+        controller.setFlip(true);
+        await controller.setImage(null);
+        if (cancelled) return;
+        controller.setProgressImmediate(1);
+        hideVeil();
+        await controller.animateTo(0, 0.78, "expo.out");
+      } else {
+        gsap.to(veil, {
+          yPercent: -100,
+          duration: 0.58,
+          ease: "expo.inOut",
+          onComplete: hideVeil,
+        });
+      }
+    };
+
+    void runBootPreload();
+
+    // Guaranteed safety fallback so the veil can never remain visible
+    const bootGuard = window.setTimeout(() => {
+      if (!cancelled) {
+        setBootReady(true);
+        hideVeil();
+      }
+    }, 3200);
+
     return () => {
+      cancelled = true;
+      window.clearTimeout(bootGuard);
       controller.dispose();
       controllerRef.current = null;
     };
@@ -291,6 +365,7 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
   return (
     <TransitionContext.Provider
       value={{
+        bootReady,
         menuOpen,
         setMenuOpen,
         toggleMenu,
@@ -312,6 +387,30 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       }}
     >
       {children}
+
+      {/* Silent refresh preloader veil: no spinner/bar, holds ink cover until fonts & images are decoded */}
+      <div
+        ref={preloaderRef}
+        data-preloader-veil="true"
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          inset: 0,
+          width: "100vw",
+          height: "100dvh",
+          backgroundColor: "var(--ink-primary)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: "var(--z-preloader)" as unknown as number,
+          pointerEvents: "auto",
+        }}
+      >
+        <span className="preloader-mark font-masthead text-[clamp(1.35rem,3.4vw,2.2rem)] tracking-wide text-[#cdc6be] select-none px-4 text-center">
+          {PROFILE.paperTitle}
+        </span>
+      </div>
+
       {/* Full-viewport host for StrictMode-safe WebGL torn-paper curtain */}
       <div
         ref={curtainHostRef}
@@ -328,6 +427,7 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
           overflow: "hidden",
         }}
       />
+
       {/* Lightweight CSS fallback wipe when WebGL is unavailable */}
       <div
         ref={fallbackWipeRef}

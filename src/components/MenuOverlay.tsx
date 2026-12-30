@@ -5,10 +5,10 @@ import { useTransition } from "../context/TransitionContext";
 import { PROFILE } from "../data/portfolio";
 
 const MENU_ITEMS = [
-  { num: "01", label: "Index", to: "/" },
-  { num: "02", label: "Archive", to: "/work" },
-  { num: "03", label: "Studio", to: "/about" },
-  { num: "04", label: "Legal", to: "/legal" },
+  { label: "Index", to: "/", caption: "Front Page Broadsheet" },
+  { label: "Work", to: "/work", caption: "Featured Specimen Archive" },
+  { label: "About", to: "/about", caption: "Profile, Honors & Talks" },
+  { label: "Legal", to: "/legal", caption: "Privacy Notice & Colophon" },
 ];
 
 export function MenuOverlay() {
@@ -19,10 +19,6 @@ export function MenuOverlay() {
     openContact,
     restoreLastFocus,
     instantMenuClose,
-    bwMode,
-    toggleBwMode,
-    gridVisible,
-    toggleGrid,
   } = useTransition();
   const location = useLocation();
   const [rendered, setRendered] = useState(menuOpen);
@@ -56,7 +52,7 @@ export function MenuOverlay() {
     }
 
     tlRef.current?.kill();
-    const lines = root.querySelectorAll<HTMLElement>("[data-menu-word]");
+    const words = root.querySelectorAll<HTMLElement>("[data-menu-word]");
     const extras = root.querySelectorAll<HTMLElement>("[data-menu-extra]");
     tlRef.current = gsap
       .timeline({
@@ -65,10 +61,10 @@ export function MenuOverlay() {
           setRendered(false);
         },
       })
-      .to(lines, {
+      .to(words, {
         yPercent: -108,
         duration: 0.24,
-        stagger: 0.025,
+        stagger: 0.022,
         ease: "power3.in",
       })
       .to(extras, { opacity: 0, y: 10, duration: 0.16, ease: "power2.in" }, "<")
@@ -76,7 +72,7 @@ export function MenuOverlay() {
         root,
         {
           clipPath: "inset(0% 0% 100% 0%)",
-          duration: 0.32,
+          duration: 0.34,
           ease: "power3.in",
         },
         "-=0.1",
@@ -110,7 +106,7 @@ export function MenuOverlay() {
           { clipPath: "inset(0% 0% 100% 0%)" },
           {
             clipPath: "inset(0% 0% 0% 0%)",
-            duration: 0.48,
+            duration: 0.5,
             ease: "expo.inOut",
           },
         )
@@ -119,22 +115,22 @@ export function MenuOverlay() {
           { yPercent: 112 },
           {
             yPercent: 0,
-            duration: 0.64,
+            duration: 0.68,
             stagger: 0.055,
             ease: "expo.out",
           },
-          "-=0.18",
+          "-=0.2",
         )
         .fromTo(
           strike,
           { scaleX: 0, transformOrigin: "left center" },
-          { scaleX: 1, duration: 0.42, ease: "expo.out" },
-          "-=0.32",
+          { scaleX: 1, duration: 0.44, ease: "expo.out" },
+          "-=0.34",
         )
         .fromTo(
           extras,
           { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.36, stagger: 0.05, ease: "expo.out" },
+          { opacity: 1, y: 0, duration: 0.38, stagger: 0.05, ease: "expo.out" },
           "-=0.36",
         );
     }
@@ -181,6 +177,11 @@ export function MenuOverlay() {
     return location.pathname.startsWith(to);
   };
 
+  const activeCaption =
+    MENU_ITEMS.find((i) => i.to === hoveredTo)?.caption ??
+    MENU_ITEMS.find((i) => isCurrent(i.to))?.caption ??
+    PROFILE.paperTitle;
+
   return (
     <div
       ref={rootRef}
@@ -195,149 +196,105 @@ export function MenuOverlay() {
         backgroundColor: "var(--ink-primary)",
         color: "var(--paper-base)",
         zIndex: "var(--z-menu)",
-        paddingTop: "calc(var(--nav-h) + 1rem)",
+        paddingTop: "calc(var(--nav-h) + 1.5vh)",
       }}
     >
       <nav
         aria-label="Primary overlay navigation"
-        className="flex-1 flex flex-col items-stretch justify-center max-w-4xl w-full mx-auto py-4"
+        className="flex-1 flex flex-col items-center justify-center py-4"
         onMouseLeave={() => setHoveredTo(null)}
       >
-        <div className="divide-y divide-[rgba(205,198,190,0.16)] border-y border-[rgba(205,198,190,0.16)]">
-          {MENU_ITEMS.map((item, idx) => {
-            const active = isCurrent(item.to);
-            const dimmed = hoveredTo !== null && hoveredTo !== item.to;
-            return (
-              <div key={item.to} className="overflow-hidden">
-                <a
-                  ref={idx === 0 ? firstBtnRef : undefined}
-                  href={item.to}
-                  data-menu-word
-                  data-cursor="OPEN"
-                  onMouseEnter={() => setHoveredTo(item.to)}
-                  onFocus={() => setHoveredTo(item.to)}
-                  onBlur={() => setHoveredTo(null)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    void navigateWithCurtain(item.to, {
-                      color: "#cdc6be",
-                      horizontal: item.to === "/work",
-                    });
-                  }}
-                  className="group relative flex items-center justify-between gap-4 py-2 sm:py-3 transition-opacity duration-300 min-h-[56px]"
-                  style={{
-                    color: "var(--paper-base)",
-                    opacity: dimmed ? 0.36 : 1,
-                  }}
-                >
-                  <div className="flex items-baseline gap-3 sm:gap-5 min-w-0">
-                    <span className="font-body text-xs sm:text-sm opacity-60 shrink-0">
-                      {item.num}
-                    </span>
-                    <span
-                      className="relative font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.9] transition-[letter-spacing] duration-300 group-hover:tracking-[0.015em]"
-                      style={{
-                        fontSize: "clamp(2.35rem, min(11dvh, 14vw), 7.8rem)",
-                      }}
-                    >
-                      {item.label}
-                      {active && (
-                        <span
-                          data-menu-strike
-                          aria-hidden="true"
-                          className="absolute left-0 right-0 pointer-events-none"
-                          style={{
-                            top: "52%",
-                            height: "clamp(3px, 0.55dvh, 6px)",
-                            transform: "translateY(-50%)",
-                            backgroundColor: "var(--accent-vermilion)",
-                          }}
-                        />
-                      )}
-                    </span>
-                  </div>
+        {MENU_ITEMS.map((item, idx) => {
+          const active = isCurrent(item.to);
+          const dimmed = hoveredTo !== null && hoveredTo !== item.to;
+          return (
+            <div key={item.to} className="overflow-hidden py-0.5">
+              <a
+                ref={idx === 0 ? firstBtnRef : undefined}
+                href={item.to}
+                data-menu-word
+                data-cursor="OPEN"
+                onMouseEnter={() => setHoveredTo(item.to)}
+                onFocus={() => setHoveredTo(item.to)}
+                onBlur={() => setHoveredTo(null)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  void navigateWithCurtain(item.to, {
+                    color: "#cdc6be",
+                    horizontal: item.to === "/work",
+                  });
+                }}
+                className="group relative inline-flex items-center justify-center px-3 font-display font-extrabold uppercase tracking-[-0.03em] leading-[0.83] transition-[letter-spacing,opacity] duration-300 hover:tracking-[0.015em]"
+                style={{
+                  fontSize: "clamp(3.3rem, min(16.5dvh, 20vw), 11.8rem)",
+                  color: "var(--paper-base)",
+                  opacity: dimmed ? 0.32 : 1,
+                }}
+              >
+                <span className="relative z-10">{item.label}</span>
+                {active && (
                   <span
+                    data-menu-strike
                     aria-hidden="true"
-                    className="font-display text-2xl sm:text-4xl transition-transform duration-300 group-hover:translate-x-1 shrink-0"
-                    style={{ color: active ? "var(--accent-vermilion)" : "inherit" }}
-                  >
-                    →
-                  </span>
-                </a>
-              </div>
-            );
-          })}
-        </div>
+                    className="absolute left-0 right-0 z-20 pointer-events-none"
+                    style={{
+                      top: "52%",
+                      height: "clamp(5px, 0.9dvh, 10px)",
+                      transform: "translateY(-50%)",
+                      backgroundColor: "var(--accent-vermilion)",
+                    }}
+                  />
+                )}
+              </a>
+            </div>
+          );
+        })}
 
-        <div data-menu-extra className="flex flex-wrap items-center justify-between gap-3 mt-5">
-          <button
-            type="button"
-            data-cursor="WRITE"
-            onClick={() => openContact("Project Request")}
-            className="flex-1 sm:flex-none px-5 py-3 min-h-[44px] border text-sm font-display font-extrabold uppercase tracking-widest transition-colors duration-200 hover:bg-[#cdc6be] hover:text-[#1d1d1b]"
-            style={{
-              borderColor: "rgba(205,198,190,0.5)",
-              color: "var(--paper-base)",
-            }}
-          >
-            Send Project Dispatch
-          </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleBwMode}
-              aria-pressed={bwMode}
-              className="px-3 py-2 min-h-[44px] border text-xs font-display uppercase tracking-wider hover:bg-[#cdc6be] hover:text-[#1d1d1b] transition-colors"
-              style={{ borderColor: "rgba(205,198,190,0.35)" }}
-            >
-              {bwMode ? "Color Ink" : "B&W Ink"}
-            </button>
-            <button
-              type="button"
-              onClick={toggleGrid}
-              aria-pressed={gridVisible}
-              className="px-3 py-2 min-h-[44px] border text-xs font-display uppercase tracking-wider hover:bg-[#cdc6be] hover:text-[#1d1d1b] transition-colors"
-              style={{ borderColor: "rgba(205,198,190,0.35)" }}
-            >
-              {gridVisible ? "Hide Grid" : "Grid"}
-            </button>
-          </div>
-        </div>
+        <p
+          data-menu-extra
+          className="mt-5 font-editorial italic text-lg sm:text-xl opacity-70 tracking-wide text-center"
+        >
+          {activeCaption}
+        </p>
       </nav>
 
+      {/* Minimalist centered bottom row (faithful to reference) */}
       <div
         data-menu-extra
-        className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-3 border-t border-[rgba(205,198,190,0.18)] max-w-4xl w-full mx-auto"
+        className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1 pt-3 pb-2"
       >
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-          {PROFILE.socials.map((soc, i) => (
-            <span key={soc.label} className="inline-flex items-center gap-3">
-              <a
-                href={soc.href}
-                target="_blank"
-                rel="noreferrer"
-                className="font-display text-sm sm:text-base tracking-wider uppercase hover:text-white transition-colors min-h-[44px] inline-flex items-center"
-              >
-                {soc.label}
-              </a>
-              {i < PROFILE.socials.length - 1 && (
-                <span aria-hidden="true" className="opacity-45">
-                  ·
-                </span>
-              )}
+        {PROFILE.socials.map((soc) => (
+          <span key={soc.label} className="inline-flex items-center gap-3 sm:gap-4">
+            <a
+              href={soc.href}
+              target="_blank"
+              rel="noreferrer"
+              className="font-display font-extrabold text-sm sm:text-base md:text-lg tracking-wider uppercase hover:text-white transition-colors min-h-[44px] inline-flex items-center"
+            >
+              {soc.label}
+            </a>
+            <span aria-hidden="true" className="opacity-45">
+              •
             </span>
-          ))}
-        </div>
+          </span>
+        ))}
+        <button
+          type="button"
+          data-cursor="WRITE"
+          onClick={() => openContact("Project Request")}
+          className="font-display font-extrabold text-sm sm:text-base md:text-lg tracking-wider uppercase text-[#cdc6be] hover:text-[#c03f13] underline underline-offset-4 transition-colors min-h-[44px] inline-flex items-center"
+        >
+          Email Dispatch
+        </button>
         <button
           type="button"
           onClick={() => {
             setMenuOpen(false);
             restoreLastFocus();
           }}
-          className="text-xs font-body opacity-75 hover:opacity-100 underline underline-offset-4 min-h-[44px] px-2"
+          className="sr-only"
         >
-          Press Esc to close
+          Close menu
         </button>
       </div>
     </div>

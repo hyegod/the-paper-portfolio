@@ -15,27 +15,30 @@ export function NotFoundPage() {
   }, []);
 
   return (
-    <div className="min-h-[100dvh] flex flex-col justify-between">
-      <NewspaperNav />
+    <div
+      className="min-h-[100dvh] flex flex-col justify-between"
+      style={{ backgroundColor: "var(--paper-base)" }}
+    >
+      <NewspaperNav mode="horizontal" />
 
       <main
         ref={mainRef}
         id="main-content"
-        className="flex-1 flex flex-col items-center justify-center text-center py-10 sm:py-14 safe-px"
+        className="flex-1 flex flex-col items-center justify-center text-center py-12 safe-px"
       >
-        <div data-reveal="mask" className="masthead-banner w-full max-w-5xl mb-6 sm:mb-8">
+        <div data-reveal="mask" className="masthead-banner w-full max-w-5xl mb-8">
           <h1
-            className="w-full text-center font-display font-extrabold uppercase leading-[0.9]"
-            style={{ fontSize: "clamp(2.2rem, 10.5vw, 9.5rem)" }}
+            className="w-full text-center font-display font-extrabold uppercase leading-[0.88]"
+            style={{ fontSize: "clamp(2.5rem, 12.5vw, 10.5rem)" }}
           >
-            404 · Missing Sheet
+            404 · Torn Page
           </h1>
         </div>
-        <p data-reveal="mask" className="font-editorial text-[clamp(1.35rem,3vw,2.4rem)] max-w-[30ch] mb-8 sm:mb-10">
-          The page you requested is missing from this edition of {PROFILE.paperTitle}.
+        <p data-reveal="mask" className="font-editorial text-[clamp(1.4rem,3vw,2.6rem)] max-w-[30ch] mb-10">
+          The sheet you requested is missing from this edition of {PROFILE.paperTitle}.
         </p>
 
-        <div data-reveal="stagger" className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full max-w-2xl">
+        <div data-reveal="stagger" className="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full max-w-2xl">
           <a
             href="/"
             data-stagger-item
@@ -61,7 +64,7 @@ export function NotFoundPage() {
             }}
             className="oval-cta"
           >
-            <span className="oval-label">Browse Archive</span>
+            <span className="oval-label">Browse Work</span>
             <span className="oval-arrow" aria-hidden="true">→</span>
           </a>
         </div>

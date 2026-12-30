@@ -377,6 +377,22 @@ export class PaperCurtainController {
     this.program.uniforms.uFlip.value = flip ? 1 : 0;
   }
 
+  public setProgressImmediate(value: number): void {
+    if (!this.program) return;
+    if (this.tween) {
+      this.tween.kill();
+      this.tween = null;
+    }
+    const clamped = Math.min(1, Math.max(0, value));
+    this.program.uniforms.uProgress.value = clamped;
+    this.syncSize(
+      Math.max(1, this.container.clientWidth || window.innerWidth),
+      Math.max(1, this.container.clientHeight || window.innerHeight),
+    );
+    this.container.style.visibility = clamped > 0.001 && this.available ? "visible" : "hidden";
+    this.renderOnce();
+  }
+
   public setImage(src: string | null): Promise<void> {
     if (!this.isAvailable() || !this.renderer || !this.program) return Promise.resolve();
     if (!src) {

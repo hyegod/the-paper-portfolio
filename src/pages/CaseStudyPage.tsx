@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
-import { NewspaperNav } from "../components/NewspaperNav";
+import { HamburgerButton } from "../components/NewspaperNav";
 import { GalleryDrawer } from "../components/GalleryDrawer";
 import { PostageStamp } from "../components/PostageStamp";
-import { DispatchBanner } from "../components/DispatchBanner";
+import { MarqueeCTA } from "../components/MarqueeCTA";
 import { Footer } from "../components/Footer";
 import { useTransition } from "../context/TransitionContext";
 import { PROFILE, PROJECTS } from "../data/portfolio";
@@ -13,7 +13,7 @@ import { NotFoundPage } from "./NotFoundPage";
 
 export function CaseStudyPage() {
   const { slug } = useParams();
-  const { navigateWithCurtain, openContact } = useTransition();
+  const { menuOpen, toggleMenu, navigateWithCurtain, openContact } = useTransition();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
@@ -43,91 +43,42 @@ export function CaseStudyPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] overflow-x-clip">
-      <NewspaperNav />
+    <div className="min-h-[100dvh] overflow-x-clip" style={{ backgroundColor: "var(--paper-base)" }}>
+      {/* Floating Top-Left BACK ALL pill + Top-Right pure 2-line Menu button */}
+      <a
+        href="/work"
+        data-cursor="OPEN"
+        onClick={(e) => {
+          e.preventDefault();
+          void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
+        }}
+        className="fixed top-4 left-4 md:top-6 md:left-6 z-[82] inline-flex items-center gap-2 px-4 py-2 min-h-[44px] border border-[#1d1d1b] font-display font-extrabold uppercase text-sm sm:text-base tracking-wide hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
+        style={{
+          backgroundColor: "var(--paper-base)",
+          borderRadius: "var(--radius-pill-sm)",
+        }}
+      >
+        <span aria-hidden="true">←</span>
+        <span>Back All</span>
+      </a>
 
-      <main ref={mainRef} id="main-content">
-        {/* Clean Archival Breadcrumb Bar */}
-        <div className="safe-px border-b border-[var(--rule-mid)] flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs font-display uppercase tracking-[0.12em]">
-          <a
-            href="/work"
-            data-cursor="OPEN"
-            onClick={(e) => {
-              e.preventDefault();
-              void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
-            }}
-            className="inline-flex items-center gap-2 min-h-[44px] pr-2 hover:text-[#c03f13] transition-colors"
-          >
-            <span aria-hidden="true">←</span>
-            <span>Archive Index</span>
-          </a>
+      <div
+        className="fixed top-4 right-4 md:top-6 md:right-6 z-[82] rounded-full border transition-colors"
+        style={{
+          backgroundColor: menuOpen ? "var(--ink-primary)" : "var(--paper-base)",
+          borderColor: menuOpen ? "rgba(205,198,190,0.3)" : "var(--ink-primary)",
+          color: menuOpen ? "var(--paper-base)" : "var(--ink-primary)",
+        }}
+      >
+        <HamburgerButton menuOpen={menuOpen} onToggle={toggleMenu} barWidth="w-6" />
+      </div>
 
-          <div className="flex items-center gap-3 opacity-75">
-            <span>Edition {String(idx + 1).padStart(2, "0")} / {PROJECTS.length}</span>
-            <span aria-hidden="true" className="hidden sm:inline">|</span>
-            <span className="hidden sm:inline">© {project.year}</span>
-          </div>
-        </div>
-
-        {/* Cover Header */}
-        <section className="safe-px pt-6 sm:pt-8 pb-8">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            {project.categories.map((cat) => (
-              <span
-                key={cat}
-                className="px-2.5 py-1 bg-[#1d1d1b] text-[#cdc6be] font-display uppercase text-xs tracking-[0.1em]"
-              >
-                {cat}
-              </span>
-            ))}
-            {project.isNew && <span className="badge-new">New</span>}
-          </div>
-
-          <h1
-            data-reveal="mask"
-            className="font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.88] break-words"
-            style={{ fontSize: "clamp(2.35rem, 10vw, 9.5rem)" }}
-          >
-            {project.title}
-          </h1>
-
-          <p className="font-editorial text-[clamp(1.25rem,2.4vw,2.2rem)] opacity-85 mt-3 max-w-[40ch]">
-            {project.role}
-          </p>
-
-          {/* 4-cell dossier metadata strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-[var(--rule-mid)] mt-6 divide-y lg:divide-y-0 divide-[var(--rule-faint)]">
-            <div className="py-3 pr-3">
-              <p className="font-display text-[11px] uppercase tracking-[0.12em] opacity-65">Client</p>
-              <p className="font-body text-sm sm:text-base mt-0.5 break-words">{project.client}</p>
-            </div>
-            <div className="py-3 pl-3 lg:pl-4 lg:border-l border-[var(--rule-faint)]">
-              <p className="font-display text-[11px] uppercase tracking-[0.12em] opacity-65">Year</p>
-              <p className="font-body text-sm sm:text-base mt-0.5">{project.year}</p>
-            </div>
-            <div className="py-3 pr-3 lg:pl-4 lg:border-l border-[var(--rule-faint)]">
-              <p className="font-display text-[11px] uppercase tracking-[0.12em] opacity-65">Plates</p>
-              <p className="font-body text-sm sm:text-base mt-0.5">
-                {String(project.galleryImages.length).padStart(2, "0")} Archival Frames
-              </p>
-            </div>
-            <div className="py-3 pl-3 lg:pl-4 lg:border-l border-[var(--rule-faint)]">
-              <p className="font-display text-[11px] uppercase tracking-[0.12em] opacity-65">Jump</p>
-              <button
-                type="button"
-                onClick={() => document.getElementById("story")?.scrollIntoView({ behavior: "smooth" })}
-                className="font-display font-extrabold uppercase text-sm tracking-wider underline underline-offset-4 hover:text-[#c03f13] min-h-[28px]"
-              >
-                Read Story ↓
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Hero Artwork Frame + Dedicated Caption & Gallery Trigger Bar */}
-        <section className="safe-px pb-12">
-          <div className="border border-[#1d1d1b] bg-[#1d1d1b] overflow-hidden aspect-[16/10] md:aspect-[21/10]">
-            <div data-parallax className="w-full h-full">
+      {/* Main wrapper shifts left smoothly on desktop (lg+) when gallery drawer opens */}
+      <div className={`case-wrap ${galleryOpen ? "case-wrap-shifted" : ""}`}>
+        <main ref={mainRef} id="main-content">
+          {/* Torn-Paper Full-Bleed Hero */}
+          <section className="relative w-full">
+            <div data-parallax className="relative w-full h-[52vh] md:h-[62vh] overflow-hidden bg-[#1d1d1b]">
               <img
                 src={project.heroImage}
                 alt={project.title}
@@ -141,172 +92,268 @@ export function CaseStudyPage() {
                 }}
               />
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-b border-[var(--rule-mid)] pb-3">
-            <span className="font-display uppercase text-xs tracking-[0.12em] opacity-75">
-              Plate 01 · Full Contact Sheet
-            </span>
-            <button
-              type="button"
-              data-gallery-open="true"
-              data-cursor="OPEN"
-              onClick={() => openPlate(0)}
-              className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] border border-[#1d1d1b] font-display font-extrabold uppercase text-sm tracking-[0.08em] hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
-            >
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="1" y="1" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
-                <rect x="9" y="1" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
-                <rect x="1" y="9" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
-                <rect x="9" y="9" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
+            {/* Dual-layer tactile Torn-Paper Edge Divider */}
+            <div className="relative -mt-12 md:-mt-16 w-full leading-none pointer-events-none select-none">
+              <svg
+                viewBox="0 0 1440 96"
+                preserveAspectRatio="none"
+                className="w-full h-12 md:h-20 block"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0,48 L36,34 L72,50 L118,28 L164,44 L212,24 L268,42 L318,20 L376,36 L432,16 L494,32 L548,14 L608,30 L674,10 L738,28 L798,12 L862,32 L922,16 L986,38 L1046,20 L1110,42 L1172,26 L1234,48 L1298,32 L1362,50 L1440,36 L1440,96 L0,96 Z"
+                  fill="#e8e1d8"
+                />
+                <path
+                  d="M0,58 L42,46 L88,60 L132,38 L184,54 L236,34 L288,52 L344,30 L402,48 L458,28 L520,44 L578,24 L640,40 L702,22 L762,38 L824,24 L886,44 L946,28 L1010,48 L1072,32 L1134,54 L1198,38 L1260,58 L1326,44 L1388,60 L1440,48 L1440,96 L0,96 Z"
+                  fill="#cdc6be"
+                />
               </svg>
-              <span>Open Gallery ({project.galleryImages.length})</span>
-            </button>
-          </div>
-        </section>
-
-        {/* Monograph Story & Inline Clickable Plates */}
-        <section id="story" className="safe-px pb-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left sticky dossier */}
-          <aside className="lg:col-span-4 lg:sticky double-rule-box p-5 sm:p-6 bg-[var(--paper-tint)] space-y-5" style={{ top: "calc(var(--nav-h) + 24px)" }}>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="font-display text-xs uppercase tracking-[0.14em] text-[#c03f13] mb-1">
-                  Case Dossier
-                </p>
-                <h2 className="font-display font-extrabold uppercase text-3xl leading-[0.88]">
-                  Project Brief
-                </h2>
-              </div>
-              <PostageStamp className="w-16 shrink-0" />
             </div>
 
-            <div className="border-t border-[var(--rule-faint)] pt-4 space-y-3">
-              <p className="font-display uppercase text-xs tracking-[0.12em] opacity-70">
-                Deliverables
+            {/* Clean unclipped giant H1 below the tear edge */}
+            <div className="w-full pt-4 md:pt-6 pb-8 text-center safe-px" style={{ backgroundColor: "var(--paper-base)" }}>
+              <h1
+                data-reveal="mask"
+                className="font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.88] break-words"
+                style={{ fontSize: "clamp(2.5rem, 11.8vw, 11.5rem)" }}
+              >
+                {project.title}
+              </h1>
+              <p className="font-editorial text-[clamp(1.2rem,2.2vw,2.1rem)] opacity-85 mt-3 max-w-[38ch] mx-auto">
+                {project.role}
               </p>
-              <div className="flex flex-wrap gap-2">
-                {project.deliverables.map((d) => (
+            </div>
+
+            {/* 3-Zone Metadata Strip */}
+            <div
+              className="border-y py-4 flex flex-wrap items-center justify-between gap-4 safe-px"
+              style={{ borderColor: "var(--rule-mid)" }}
+            >
+              <p className="font-body text-sm md:text-base">
+                <strong className="font-semibold">Client:</strong> {project.client}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {project.categories.map((cat) => (
                   <span
-                    key={d}
-                    className="text-xs font-body px-2.5 py-1 border border-[#1d1d1b] bg-[var(--paper-base)]"
+                    key={cat}
+                    className="px-2.5 py-1 bg-[#1d1d1b] text-[#cdc6be] font-display uppercase text-xs sm:text-sm tracking-wider"
                   >
-                    {d}
+                    {cat}
                   </span>
                 ))}
               </div>
-            </div>
-
-            <button
-              type="button"
-              data-cursor="WRITE"
-              onClick={() => openContact(`Specimen Inquiry: ${project.title}`)}
-              className="w-full py-3 px-4 min-h-[48px] bg-[#1d1d1b] text-[#cdc6be] font-display font-extrabold uppercase text-base tracking-[0.08em] hover:bg-[#c03f13] hover:text-white transition-colors"
-            >
-              {project.liveLabel} →
-            </button>
-          </aside>
-
-          {/* Right narrative + inline contact sheet grid */}
-          <div className="lg:col-span-8 space-y-8 min-w-0">
-            <p className="dropcap font-editorial text-[clamp(1.45rem,2.6vw,2.2rem)] leading-[1.3]">
-              {project.summary}
-            </p>
-
-            <div className="space-y-4 font-body text-base sm:text-lg leading-[1.62] opacity-90 max-w-[65ch]">
-              {project.storyParagraphs.map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
-            </div>
-
-            {/* Inline clickable plate thumbnails */}
-            <div className="pt-4 border-t border-[var(--rule-mid)]">
-              <p className="font-display font-extrabold uppercase text-xs tracking-[0.14em] opacity-75 mb-4">
-                Archive Contact Sheet · Tap any plate to inspect
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {project.galleryImages.map((plate, pIdx) => (
-                  <button
-                    key={plate.caption}
-                    type="button"
-                    data-cursor="OPEN"
-                    onClick={() => openPlate(pIdx)}
-                    className="group text-left border border-[#1d1d1b] bg-[var(--paper-tint)] overflow-hidden"
-                  >
-                    <div className="aspect-[16/10] overflow-hidden border-b border-[var(--rule-faint)] bg-[#beb5ab]">
-                      <img
-                        src={plate.src}
-                        alt={plate.caption}
-                        width={640}
-                        height={400}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        style={{
-                          objectPosition: plate.objectPosition ?? "center center",
-                          ...(plate.imageFilter
-                            ? { ["--tone-filter" as string]: plate.imageFilter }
-                            : {}),
-                        }}
-                      />
-                    </div>
-                    <p className="p-3 font-body text-xs sm:text-sm opacity-85">
-                      {plate.caption}
-                    </p>
-                  </button>
-                ))}
+              <div className="flex items-center gap-3">
+                <span className="font-body text-sm md:text-base">© {project.year}</span>
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("story")?.scrollIntoView({ behavior: "smooth" })}
+                  aria-label="Scroll to project story"
+                  className="w-11 h-11 rounded-full border border-[#1d1d1b] flex items-center justify-center hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
+                >
+                  ↓
+                </button>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Previous / Next Edition Strip */}
-        <section
-          aria-label="Adjacent editions"
-          className="safe-px border-t border-[var(--rule-mid)] py-10 grid grid-cols-1 sm:grid-cols-2 gap-6"
-        >
-          <a
-            href={`/work/${prevProject.slug}`}
-            data-cursor="VIEW"
-            onClick={(e) => {
-              e.preventDefault();
-              void navigateWithCurtain(`/work/${prevProject.slug}`, {
-                color: "#1d1d1b",
-                image: prevProject.heroImage,
-              });
-            }}
-            className="group border border-[#1d1d1b] p-4 sm:p-5 bg-[var(--paper-tint)] hover:bg-[var(--paper-deep)] transition-colors flex flex-col justify-between gap-2 min-h-[112px]"
+          {/* Drop-cap Intro & Magnetic Oval CTA */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-12 md:py-16 safe-px">
+            <p
+              data-reveal="mask"
+              className="lg:col-span-7 dropcap font-body text-[clamp(1.15rem,1.7vw,1.6rem)] leading-[1.48]"
+            >
+              {project.summary}
+            </p>
+            <div className="lg:col-span-5">
+              <button
+                type="button"
+                data-magnetic
+                data-cursor="WRITE"
+                onClick={() => openContact(`Specimen Inquiry: ${project.title}`)}
+                className="oval-cta"
+              >
+                <span className="oval-label">{project.liveLabel}</span>
+                <span className="oval-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Dashed Coupon Story Box + Framed Showcase Plate with Gallery Trigger */}
+          <section id="story" className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-16 safe-px">
+            <div
+              data-reveal="stagger"
+              className="lg:col-span-5 border border-dashed border-[#1d1d1b] rounded-[12px] p-5 sm:p-6 md:p-8 flex flex-col justify-between gap-8"
+            >
+              <div>
+                <div data-stagger-item className="flex items-start justify-between gap-4 mb-6">
+                  <div>
+                    <h2 className="font-display font-extrabold uppercase text-[clamp(2.6rem,5vw,4.8rem)] leading-[0.84]">
+                      The
+                      <br />
+                      Work
+                    </h2>
+                    <span className="inline-block mt-1 px-2.5 py-0.5 bg-[#1d1d1b] text-[#cdc6be] font-display font-extrabold uppercase text-[clamp(2.1rem,4vw,3.6rem)] leading-[0.88]">
+                      Story
+                    </span>
+                  </div>
+                  <PostageStamp className="w-16 sm:w-20 md:w-24 shrink-0" />
+                </div>
+
+                <div data-stagger-item className="space-y-4 font-body text-base md:text-lg leading-[1.58] opacity-90">
+                  {project.storyParagraphs.map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
+                </div>
+              </div>
+
+              <div data-stagger-item className="pt-5 border-t border-[var(--rule-mid)]">
+                <p className="font-display uppercase text-xs tracking-[0.14em] opacity-70 mb-2">
+                  Deliverables
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {project.deliverables.map((d) => (
+                    <span key={d} className="text-xs font-body px-2.5 py-1 border border-[#1d1d1b]">
+                      {d}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div
+              data-reveal="plate"
+              className="lg:col-span-7 relative border border-[#1d1d1b] overflow-hidden min-h-[300px] sm:min-h-[380px] md:min-h-[480px] bg-[#beb5ab]"
+            >
+              <img
+                src={project.heroImage}
+                alt={`${project.title} showcase frame`}
+                width={960}
+                height={640}
+                className="w-full h-full object-cover"
+                style={{
+                  objectPosition: project.objectPosition ?? "center center",
+                  ...(project.imageFilter ? { ["--tone-filter" as string]: project.imageFilter } : {}),
+                }}
+              />
+              <button
+                type="button"
+                data-gallery-open="true"
+                data-cursor="OPEN"
+                onClick={() => openPlate(0)}
+                className="absolute bottom-4 right-4 sm:bottom-5 sm:right-5 px-4 sm:px-5 py-2.5 sm:py-3 min-h-[44px] border border-[#1d1d1b] font-display font-extrabold uppercase text-base sm:text-lg tracking-wide flex items-center gap-2.5 hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
+                style={{ backgroundColor: "var(--paper-base)" }}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <rect x="1" y="1" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
+                  <rect x="9" y="1" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
+                  <rect x="1" y="9" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
+                  <rect x="9" y="9" width="6" height="6" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+                <span>Gallery ({project.galleryImages.length})</span>
+              </button>
+            </div>
+          </section>
+
+          {/* 3-Column NEXT PROJECTS! Strip */}
+          <section
+            aria-label="Next projects"
+            className="border-t border-[var(--rule-mid)] py-10 md:py-12 safe-px"
           >
-            <span className="font-display text-xs uppercase tracking-[0.14em] opacity-70">
-              ← Previous Edition
-            </span>
-            <span className="font-display font-extrabold uppercase text-2xl sm:text-3xl leading-[0.9] group-hover:text-[#c03f13] transition-colors">
-              {prevProject.title}
-            </span>
-          </a>
+            <div data-reveal="stagger" className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+              <div data-stagger-item className="md:col-span-4">
+                <a
+                  href={`/work/${prevProject.slug}`}
+                  data-cursor="VIEW"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void navigateWithCurtain(`/work/${prevProject.slug}`, {
+                      color: "#1d1d1b",
+                      image: prevProject.heroImage,
+                    });
+                  }}
+                  className="group block"
+                >
+                  <div className="border border-[#1d1d1b] overflow-hidden aspect-[16/9] bg-[#beb5ab] mb-3">
+                    <img
+                      src={prevProject.thumbImage}
+                      alt={prevProject.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      style={{
+                        objectPosition: prevProject.objectPosition ?? "center center",
+                        ...(prevProject.imageFilter
+                          ? { ["--tone-filter" as string]: prevProject.imageFilter }
+                          : {}),
+                      }}
+                    />
+                  </div>
+                  <h3 className="font-display font-extrabold uppercase text-2xl group-hover:text-[#c03f13] transition-colors">
+                    {prevProject.title}
+                  </h3>
+                  <p className="font-body text-sm opacity-80 mt-1 line-clamp-2">
+                    {prevProject.summary}
+                  </p>
+                </a>
+              </div>
 
-          <a
-            href={`/work/${nextProject.slug}`}
-            data-cursor="VIEW"
-            onClick={(e) => {
-              e.preventDefault();
-              void navigateWithCurtain(`/work/${nextProject.slug}`, {
-                color: "#1d1d1b",
-                image: nextProject.heroImage,
-              });
-            }}
-            className="group border border-[#1d1d1b] p-4 sm:p-5 bg-[var(--paper-tint)] hover:bg-[var(--paper-deep)] transition-colors flex flex-col justify-between gap-2 sm:text-right min-h-[112px]"
-          >
-            <span className="font-display text-xs uppercase tracking-[0.14em] opacity-70">
-              Next Edition →
-            </span>
-            <span className="font-display font-extrabold uppercase text-2xl sm:text-3xl leading-[0.9] group-hover:text-[#c03f13] transition-colors">
-              {nextProject.title}
-            </span>
-          </a>
-        </section>
+              <div
+                data-stagger-item
+                className="md:col-span-4 flex flex-col items-center justify-center text-center px-6 md:border-x border-[var(--rule-mid)] py-4"
+              >
+                <h2 className="font-display font-extrabold uppercase text-[clamp(2.2rem,4vw,3.6rem)] leading-[0.88] mb-2">
+                  Next Projects!
+                </h2>
+                <p className="font-editorial text-2xl leading-tight mb-3">
+                  Continue exploring the specimen archive.
+                </p>
+                <span className="text-xs font-body opacity-75">TIP! Click either side plate</span>
+              </div>
 
-        <DispatchBanner />
-        <Footer />
-      </main>
+              <div data-stagger-item className="md:col-span-4">
+                <a
+                  href={`/work/${nextProject.slug}`}
+                  data-cursor="VIEW"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void navigateWithCurtain(`/work/${nextProject.slug}`, {
+                      color: "#1d1d1b",
+                      image: nextProject.heroImage,
+                    });
+                  }}
+                  className="group block"
+                >
+                  <div className="border border-[#1d1d1b] overflow-hidden aspect-[16/9] bg-[#beb5ab] mb-3">
+                    <img
+                      src={nextProject.thumbImage}
+                      alt={nextProject.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      style={{
+                        objectPosition: nextProject.objectPosition ?? "center center",
+                        ...(nextProject.imageFilter
+                          ? { ["--tone-filter" as string]: nextProject.imageFilter }
+                          : {}),
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-display font-extrabold uppercase text-2xl group-hover:text-[#c03f13] transition-colors">
+                      {nextProject.title}
+                    </h3>
+                    {nextProject.isNew && <span className="badge-new">New</span>}
+                  </div>
+                  <p className="font-body text-sm opacity-80 mt-1 line-clamp-2">
+                    {nextProject.summary}
+                  </p>
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <MarqueeCTA />
+          <Footer />
+        </main>
+      </div>
 
       <GalleryDrawer
         open={galleryOpen}
