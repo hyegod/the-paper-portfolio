@@ -1,0 +1,353 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    background-color: var(--ink-primary);
+    color: var(--ink-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+    scroll-padding-top: calc(var(--nav-h) + 16px);
+  }
+
+  section[id] {
+    scroll-margin-top: calc(var(--nav-h) + 16px);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--paper-base);
+    color: var(--ink-primary);
+    font-family: var(--font-body);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button,
+  summary,
+  select,
+  label[for],
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-vermilion);
+    outline-offset: 3px;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+  }
+}
+
+/* Safe-Area Helpers for Modern Notched Phones */
+.safe-px {
+  padding-left: max(var(--page-px), env(safe-area-inset-left));
+  padding-right: max(var(--page-px), env(safe-area-inset-right));
+}
+
+.safe-pb {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+/* Monochrome Ink Filter Toggle */
+html.bw-ink-mode img {
+  filter: grayscale(100%) contrast(1.12) !important;
+  transition: filter 300ms ease-out;
+}
+
+img {
+  filter: var(--tone-filter, none);
+  transition: filter 300ms ease-out;
+}
+
+/* Seamless procedural newsprint grain overlay (offline inline SVG feTurbulence) */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-paper);
+  pointer-events: none;
+  opacity: var(--paper-grain-opacity);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+}
+
+/* Display Typography Helpers */
+.font-display {
+  font-family: var(--font-display);
+}
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+.font-body {
+  font-family: var(--font-body);
+}
+.font-masthead {
+  font-family: var(--font-masthead);
+}
+
+/* Broadsheet Inverted Banner */
+.masthead-banner {
+  background-color: var(--ink-primary);
+  color: var(--paper-base);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0.16em 0.14em 0.14em;
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  user-select: text;
+}
+
+/* Double-Ruled Archival Frame */
+.double-rule-box {
+  border: 1px solid var(--ink-primary);
+  outline: 1px solid var(--rule-mid);
+  outline-offset: -5px;
+}
+
+/* Inverted Broadsheet Drop Cap */
+.dropcap::first-letter {
+  float: left;
+  background-color: var(--ink-primary);
+  color: var(--paper-base);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3em;
+  line-height: 0.84;
+  padding: 0.08em 0.16em 0.06em;
+  margin-right: 0.14em;
+  margin-top: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Underlined Editorial Copy */
+.ink-underline {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(29, 29, 27, 0.55);
+}
+
+/* Vermilion NEW Badge (5.30:1 AA Contrast with #ffffff) */
+.badge-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--accent-vermilion);
+  color: var(--accent-on-vermilion);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  padding: 0.24em 0.46em 0.2em;
+  text-transform: uppercase;
+  border-radius: 0;
+  flex-shrink: 0;
+}
+
+/* Responsive Oval Hairline CTA Button (safe down to 320px phones) */
+.oval-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: clamp(68px, 10vw, 132px);
+  padding-inline: clamp(1.5rem, 4vw, 3.5rem);
+  border: 1px solid var(--ink-primary);
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 3.4vw, 3.1rem);
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  text-align: center;
+  overflow: hidden;
+  transition: background-color 300ms var(--ease-expo-out), color 300ms var(--ease-expo-out);
+}
+.oval-cta:hover,
+.oval-cta:focus-visible {
+  background-color: var(--ink-primary);
+  color: var(--paper-base);
+}
+.oval-cta .oval-arrow {
+  position: absolute;
+  right: 11%;
+  display: inline-flex;
+  transform: translateX(-14px);
+  opacity: 0;
+  transition: transform 420ms var(--ease-expo-out), opacity 320ms ease;
+}
+.oval-cta .oval-label {
+  transition: transform 420ms var(--ease-expo-out);
+}
+.oval-cta:hover .oval-arrow,
+.oval-cta:focus-visible .oval-arrow {
+  transform: translateX(0);
+  opacity: 1;
+}
+.oval-cta:hover .oval-label,
+.oval-cta:focus-visible .oval-label {
+  transform: translateX(-10px);
+}
+
+/* Subtle Dateline Ticker Ribbon */
+@keyframes broadsheet-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: broadsheet-marquee var(--dur-marquee) linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .marquee-track,
+.marquee-wrapper:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Publications Roll-Up Hover (Fluid wrapping on <640px, animated roll-up on sm+) */
+.rollup-slot {
+  display: inline-block;
+  overflow: visible;
+  height: auto;
+  line-height: 1.25;
+}
+.rollup-inner {
+  display: block;
+}
+.rollup-dup {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .rollup-slot {
+    overflow: hidden;
+    height: 1.28em;
+    line-height: 1.28em;
+  }
+  .rollup-inner {
+    display: flex;
+    flex-direction: column;
+    transition: transform 380ms var(--ease-cubic-in-out);
+  }
+  .rollup-dup {
+    display: block;
+  }
+  .rollup-row:hover .rollup-inner,
+  .rollup-row:focus-visible .rollup-inner {
+    transform: translateY(-50%);
+  }
+}
+
+/* Smooth CSS Grid-Row Accordion Panel */
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 460ms var(--ease-expo-out), opacity 360ms ease;
+}
+.accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.accordion-panel > div {
+  overflow: hidden;
+}
+
+/* Plate Crossfade */
+@keyframes plate-crossfade {
+  from {
+    opacity: 0.35;
+    transform: scale(1.022);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.plate-crossfade {
+  animation: plate-crossfade 420ms var(--ease-expo-out) both;
+}
+
+/* No-scrollbar helper for touch horizontal tracks */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Reduced Motion Guarantee */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Custom subtle paper scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--paper-base);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(29, 29, 27, 0.35);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-primary);
+}

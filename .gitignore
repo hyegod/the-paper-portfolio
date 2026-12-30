@@ -1,0 +1,21 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vercel/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local research & audit outputs (kept on disk, excluded from Git)
+rea-analysis/
+REA_BLUEPRINT.md
+DESIGN.md
+anti-slop/
