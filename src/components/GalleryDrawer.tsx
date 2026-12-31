@@ -109,7 +109,11 @@ export function GalleryDrawer({
           color: "var(--ink-primary)",
           zIndex: "calc(var(--z-modal) + 1)",
           transform: open ? "translateX(0%)" : "translateX(100%)",
-          transition: "transform 520ms var(--ease-cubic-in-out)",
+          visibility: open ? "visible" : "hidden",
+          pointerEvents: open ? "auto" : "none",
+          transition: open
+            ? "transform 520ms var(--ease-cubic-in-out), visibility 0ms linear 0ms"
+            : "transform 520ms var(--ease-cubic-in-out), visibility 0ms linear 520ms",
         }}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--rule-mid)] pb-4">
@@ -136,19 +140,21 @@ export function GalleryDrawer({
         <div className="my-5 flex-1 flex flex-col justify-center gap-3">
           {current && (
             <>
-              <div className="border border-[#1d1d1b] overflow-hidden aspect-[16/10] bg-[#beb5ab]">
-                <img
-                  key={`${index}-${current.src}`}
-                  src={current.src}
-                  alt={current.caption}
-                  width={960}
-                  height={600}
-                  className="w-full h-full object-cover plate-crossfade"
-                  style={{
-                    objectPosition: current.objectPosition ?? "center center",
-                    ...(current.imageFilter ? { ["--tone-filter" as string]: current.imageFilter } : {}),
-                  }}
-                />
+              <div className="plate-frame border border-[#1d1d1b] aspect-[16/10] bg-[#beb5ab]">
+                <div className="plate-zoom">
+                  <img
+                    key={`${index}-${current.src}`}
+                    src={current.src}
+                    alt={current.caption}
+                    width={960}
+                    height={600}
+                    className="w-full h-full object-cover plate-crossfade"
+                    style={{
+                      objectPosition: current.objectPosition ?? "center center",
+                      ...(current.imageFilter ? { ["--tone-filter" as string]: current.imageFilter } : {}),
+                    }}
+                  />
+                </div>
               </div>
               <p className="font-body text-sm md:text-base opacity-85">{current.caption}</p>
             </>
@@ -190,7 +196,7 @@ export function GalleryDrawer({
                   opacity: idx === index ? 1 : 0.6,
                 }}
               >
-                <img src={item.src} alt="" className="w-full h-full object-cover" />
+                <img src={item.src} alt="" width={80} height={48} className="w-full h-full object-cover" />
               </button>
             ))}
           </div>

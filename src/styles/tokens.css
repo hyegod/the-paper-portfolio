@@ -33,7 +33,7 @@
   --radius-oval: 50%;
 
   /* Responsive Chrome Dimensions */
-  --nav-h: clamp(58px, 8.8dvh, 82px);
+  --nav-h: clamp(52px, 7.4dvh, 76px);
   --work-rail-w: clamp(72px, 10vh, 94px);
   --page-px: clamp(14px, 2.2vw, 32px);
 

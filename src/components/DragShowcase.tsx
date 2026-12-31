@@ -8,19 +8,21 @@ interface DragShowcaseProps {
   centerTitle?: string;
   centerSubtitle?: string;
   tip?: string;
+  compact?: boolean;
 }
 
 /**
- * Elevated 3-column vintage newspaper drag showcase.
- * Desktop (lg+): [Card | ALL WORK! | Card] with real pointer-drag inertia.
- * Tablet (md): Centered header above balanced 2-column grid.
- * Phone (<md): Compact header above horizontal touch-snap track.
+ * Vintage 3-column broadsheet drag showcase.
+ * Desktop (lg+): pure typographic center column + subtle borderless folio controls + pointer-drag inertia.
+ * Tablet (md): clean header above balanced 2-column grid.
+ * Phone (<md): compact header above horizontal touch-snap track.
  */
 export function DragShowcase({
   projects,
   centerTitle = "All Work!",
   centerSubtitle = "A featured selection of recent specimen works.",
   tip = "TIP! Drag sideways to navigate",
+  compact = false,
 }: DragShowcaseProps) {
   const { navigateWithCurtain } = useTransition();
   const [offset, setOffset] = useState(0);
@@ -123,9 +125,9 @@ export function DragShowcase({
   return (
     <section
       aria-label={centerTitle}
-      className="w-full py-7 md:py-9 safe-px"
+      className={`w-full safe-px ${compact ? "py-4 md:py-5 lg:py-4" : "py-7 md:py-9"}`}
     >
-      {/* Desktop (lg+): Classic 3-column newspaper drag showcase */}
+      {/* Desktop (lg+): Classic 3-column broadsheet showcase with pure typographic center */}
       <div
         data-cursor={pairCount > 1 ? "DRAG" : undefined}
         onPointerDown={onPointerDown}
@@ -138,7 +140,7 @@ export function DragShowcase({
         }`}
       >
         <div ref={leftCardRef} className="col-span-4">
-          <ShowcaseCard project={leftProject} onOpen={() => openProject(leftProject)} />
+          <ShowcaseCard project={leftProject} compact={compact} onOpen={() => openProject(leftProject)} />
         </div>
 
         <div
@@ -151,54 +153,50 @@ export function DragShowcase({
             onClick={(e) => {
               e.preventDefault();
               if (didDragRef.current) return;
-              void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
+              void navigateWithCurtain("/work", { color: "#1d1d1b", horizontal: true });
             }}
-            className="font-display font-extrabold uppercase text-[clamp(2.8rem,3.6vw,4rem)] leading-[0.88] hover:text-[#c03f13] transition-colors mb-2.5"
+            className="font-display font-extrabold uppercase text-[clamp(2.8rem,3.8vw,4.2rem)] leading-[0.86] hover:text-[#c03f13] transition-colors mb-2.5"
           >
             {centerTitle}
           </a>
-          <p className="font-editorial text-[clamp(1.45rem,2.1vw,2.1rem)] leading-[1.08] max-w-[15ch] mb-4">
+          <p className="font-editorial text-[clamp(1.55rem,2.2vw,2.25rem)] leading-[1.08] max-w-[15ch] mb-4">
             {centerSubtitle}
           </p>
-          <div className="flex items-center gap-3">
-            {pairCount > 1 && (
+          <p className="text-xs font-body tracking-wide opacity-80">
+            <strong className="font-display uppercase tracking-wider text-sm mr-1">
+              {tipLead}!
+            </strong>
+            {tipRest}
+          </p>
+          {pairCount > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-1.5">
               <button
                 type="button"
                 data-cursor=""
                 onClick={handlePrev}
                 aria-label="Previous showcase pair"
-                className="w-9 h-9 flex items-center justify-center border border-[#1d1d1b] hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors text-sm"
+                className="w-11 h-11 flex items-center justify-center bg-transparent border-0 text-lg opacity-65 hover:opacity-100 hover:text-[#c03f13] transition-colors"
               >
-                ←
+                ‹
               </button>
-            )}
-            <p className="text-xs font-body tracking-wide opacity-80">
-              <strong className="font-display uppercase tracking-wider text-sm mr-1">
-                {tipLead}!
-              </strong>
-              {tipRest}
-              {pairCount > 1 && (
-                <span className="ml-2 opacity-60 font-display tracking-wider">
-                  {String(offset + 1).padStart(2, "0")}/{String(pairCount).padStart(2, "0")}
-                </span>
-              )}
-            </p>
-            {pairCount > 1 && (
+              <span className="font-display text-xs tracking-[0.16em] opacity-60">
+                {String(offset + 1).padStart(2, "0")} / {String(pairCount).padStart(2, "0")}
+              </span>
               <button
                 type="button"
                 data-cursor=""
                 onClick={handleNext}
                 aria-label="Next showcase pair"
-                className="w-9 h-9 flex items-center justify-center border border-[#1d1d1b] hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors text-sm"
+                className="w-11 h-11 flex items-center justify-center bg-transparent border-0 text-lg opacity-65 hover:opacity-100 hover:text-[#c03f13] transition-colors"
               >
-                →
+                ›
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <div ref={rightCardRef} className="col-span-4">
-          <ShowcaseCard project={rightProject} onOpen={() => openProject(rightProject)} />
+          <ShowcaseCard project={rightProject} compact={compact} onOpen={() => openProject(rightProject)} />
         </div>
       </div>
 
@@ -210,7 +208,7 @@ export function DragShowcase({
               href="/work"
               onClick={(e) => {
                 e.preventDefault();
-                void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
+                void navigateWithCurtain("/work", { color: "#1d1d1b", horizontal: true });
               }}
               className="font-display font-extrabold uppercase text-4xl leading-none hover:text-[#c03f13] transition-colors shrink-0"
             >
@@ -219,22 +217,22 @@ export function DragShowcase({
             <p className="font-editorial text-xl opacity-85 truncate">{centerSubtitle}</p>
           </div>
           {pairCount > 1 && (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous showcase pair"
-                className="w-11 h-11 border border-[#1d1d1b] flex items-center justify-center hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
+                className="w-11 h-11 border border-[var(--rule-mid)] flex items-center justify-center hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
               >
-                ←
+                ‹
               </button>
               <button
                 type="button"
                 onClick={handleNext}
                 aria-label="Next showcase pair"
-                className="w-11 h-11 border border-[#1d1d1b] flex items-center justify-center hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
+                className="w-11 h-11 border border-[var(--rule-mid)] flex items-center justify-center hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
               >
-                →
+                ›
               </button>
             </div>
           )}
@@ -253,7 +251,7 @@ export function DragShowcase({
             href="/work"
             onClick={(e) => {
               e.preventDefault();
-              void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
+              void navigateWithCurtain("/work", { color: "#1d1d1b", horizontal: true });
             }}
             className="text-xs font-display font-extrabold uppercase tracking-wider underline underline-offset-4 min-h-[44px] inline-flex items-center"
           >
@@ -274,9 +272,11 @@ export function DragShowcase({
 
 function ShowcaseCard({
   project,
+  compact = false,
   onOpen,
 }: {
   project: ProjectItem;
+  compact?: boolean;
   onOpen: () => void;
 }) {
   return (
@@ -290,19 +290,25 @@ function ShowcaseCard({
       }}
       className="group block h-full"
     >
-      <div className="border border-[#1d1d1b] overflow-hidden aspect-[16/9] bg-[#beb5ab] mb-3">
-        <img
-          src={project.thumbImage}
-          alt={project.title}
-          width={640}
-          height={360}
-          draggable={false}
-          className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
-          style={{
-            objectPosition: project.objectPosition ?? "center center",
-            ...(project.imageFilter ? { ["--tone-filter" as string]: project.imageFilter } : {}),
-          }}
-        />
+      <div
+        className={`plate-frame border border-[#1d1d1b] bg-[#beb5ab] ${
+          compact ? "aspect-[21/10] mb-2.5" : "aspect-[16/9] mb-3"
+        }`}
+      >
+        <div className="plate-zoom">
+          <img
+            src={project.thumbImage}
+            alt={project.title}
+            width={640}
+            height={360}
+            draggable={false}
+            className="w-full h-full object-cover"
+            style={{
+              objectPosition: project.objectPosition ?? "center center",
+              ...(project.imageFilter ? { ["--tone-filter" as string]: project.imageFilter } : {}),
+            }}
+          />
+        </div>
       </div>
       <div className="flex items-center gap-2 mb-1">
         <h3 className="font-display font-extrabold text-[clamp(1.25rem,1.55vw,1.6rem)] leading-none uppercase group-hover:text-[#c03f13] transition-colors">
@@ -310,7 +316,11 @@ function ShowcaseCard({
         </h3>
         {project.isNew && <span className="badge-new">New</span>}
       </div>
-      <p className="font-body text-[13px] md:text-[14.5px] leading-[1.42] opacity-85 line-clamp-3">
+      <p
+        className={`font-body text-[13px] md:text-[14.5px] leading-[1.4] opacity-85 ${
+          compact ? "line-clamp-2" : "line-clamp-3"
+        }`}
+      >
         {project.summary}
       </p>
     </a>

@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { NewspaperNav } from "../components/NewspaperNav";
 import { DragShowcase } from "../components/DragShowcase";
 import { PostageStamp } from "../components/PostageStamp";
+import { FitTextLine, FitTextStack } from "../components/FitTextLine";
 import { ReviewDeck } from "../components/ReviewDeck";
 import { MarqueeCTA } from "../components/MarqueeCTA";
 import { Footer } from "../components/Footer";
@@ -19,130 +21,186 @@ export function HomePage() {
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
 
+  // Only stage the off-screen broadsheet entrance when landing directly on "/" at boot
+  const [stagedForBootIntro] = useState(
+    () =>
+      !bootReady &&
+      !hasPlayedHomeIntro &&
+      typeof window !== "undefined" &&
+      window.innerWidth >= 768 &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  const [introDone, setIntroDone] = useState(() => !stagedForBootIntro);
+
   useEditorialMotion(mainRef);
 
   useEffect(() => {
     document.title = `${PROFILE.name} : ${PROFILE.paperTitle}`;
   }, []);
 
-  // Broadsheet press-table arrival timeline triggered ONLY after all images & fonts are preloaded
-  useEffect(() => {
-    if (!bootReady || hasPlayedHomeIntro) return;
+  // Stage 2: Broadsheet glides in slowly from completely outside the bottom viewport AFTER preloader text clears
+  useLayoutEffect(() => {
+    if (!stagedForBootIntro || !bootReady || hasPlayedHomeIntro) return;
     const sheet = sheetRef.current;
     const main = mainRef.current;
     if (!sheet || !main) return;
 
-    const isDesktop = window.innerWidth >= 768;
-    const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    hasPlayedHomeIntro = true;
-    if (!isDesktop || isReduced) return;
+    let finished = false;
+    const finishIntro = () => {
+      if (finished) return;
+      finished = true;
+      hasPlayedHomeIntro = true;
+      setIntroDone(true);
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    };
 
     const ctx = gsap.context(() => {
       const letters = main.querySelectorAll<HTMLElement>("[data-masthead-char]");
 
-      const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
+      const tl = gsap.timeline({
+        onComplete: finishIntro,
+      });
+
+      if (letters.length) {
+        gsap.set(letters, { yPercent: 108 });
+      }
+
       tl.fromTo(
         sheet,
-        { scale: 0.84, rotateZ: -3.2, y: "9vh", transformOrigin: "50% 45%" },
         {
+          y: "115vh",
+          scale: 0.86,
+          rotateZ: -4.2,
+          transformOrigin: "50% 0%",
+        },
+        {
+          y: 0,
           scale: 1,
           rotateZ: 0,
-          y: 0,
-          duration: 1.15,
-          ease: "expo.inOut",
-          clearProps: "transform",
+          duration: 1.85,
+          ease: "power3.inOut",
+          clearProps: "transform,willChange",
         },
       );
 
       if (letters.length) {
-        tl.fromTo(
+        tl.to(
           letters,
-          { yPercent: 108 },
           {
             yPercent: 0,
-            duration: 0.78,
-            stagger: 0.032,
+            duration: 0.95,
+            stagger: 0.045,
             ease: "expo.out",
             clearProps: "transform",
           },
-          "-=0.55",
+          "-=0.9",
         );
       }
     }, sheet);
 
     return () => ctx.revert();
-  }, [bootReady]);
+  }, [bootReady, stagedForBootIntro]);
 
-  const topShowcase = PROJECTS.slice(0, 6);
-  const bottomShowcase = PROJECTS.slice(2, 8);
-  const upcomingProject = PROJECTS[1];
+  // Safety guard so the homepage wrapper can never remain locked off-screen
+  useEffect(() => {
+    if (introDone) return;
+    const guard = window.setTimeout(() => setIntroDone(true), 9500);
+    return () => window.clearTimeout(guard);
+  }, [introDone]);
+
+  // Distinct non-overlapping project selections across top, upcoming, and bottom bands
+  const topShowcase = [PROJECTS[0], PROJECTS[1], PROJECTS[4], PROJECTS[7], PROJECTS[8], PROJECTS[9]];
+  const upcomingProject = PROJECTS[2]; // Kinetika House
+  const bottomShowcase = [PROJECTS[3], PROJECTS[5], PROJECTS[4], PROJECTS[6]]; // Vesper, Nocturne, Meridian, Velvet
 
   return (
-    <div className="min-h-[100dvh]" style={{ backgroundColor: "var(--ink-primary)" }}>
+    <div
+      className={introDone ? "min-h-[100dvh]" : "h-[100dvh] overflow-hidden"}
+      style={{ backgroundColor: "var(--ink-primary)" }}
+    >
       <div
         ref={sheetRef}
         className="min-h-[100dvh]"
-        style={{ backgroundColor: "var(--paper-base)" }}
+        style={{
+          backgroundColor: "var(--paper-base)",
+          ...(stagedForBootIntro && !bootReady
+            ? {
+                transform: "translate3d(0, 115vh, 0) scale(0.86) rotate(-4.2deg)",
+                transformOrigin: "50% 0%",
+                willChange: "transform",
+              }
+            : {}),
+        }}
       >
         <NewspaperNav mode="horizontal" />
 
         <main ref={mainRef} id="main-content" className="w-full overflow-x-clip">
-          {/* Beat 1: Top 3-Column Editorial Drag Strip */}
-          <DragShowcase
-            projects={topShowcase}
-            centerTitle="All Work!"
-            centerSubtitle="A featured selection of recent specimen works."
-            tip="TIP! Drag sideways to navigate"
-          />
-
-          {/* Beat 2: Full-Bleed Edge-Filling Inverted Masthead */}
-          <section aria-label="Masthead banner" className="safe-px">
-            <div className="masthead-banner w-full">
-              <h1
-                aria-label={PROFILE.masthead}
-                className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.86] flex justify-center overflow-hidden"
-                style={{ fontSize: "clamp(3.3rem, 20.6vw, 24rem)" }}
-              >
-                {PROFILE.masthead.split("").map((char, idx) => (
-                  <span key={`${char}-${idx}`} aria-hidden="true" className="inline-block overflow-hidden">
-                    <span data-masthead-char className="inline-block">
-                      {char}
+          {/* First-Fold Broadsheet Hero: Full FARRELIO Masthead + Complete ALL WORK! Strip (zero laptop cut-off!) */}
+          <div className="flex flex-col justify-evenly lg:min-h-[calc(100dvh-var(--nav-h))]">
+            {/* Beat 1: Full-Bleed Edge-Filling Inverted Masthead (Uncut at Top!) */}
+            <section aria-label="Masthead banner" className="safe-px pt-3 sm:pt-4 lg:pt-3">
+              <div className="masthead-banner w-full">
+                <h1
+                  aria-label={PROFILE.masthead}
+                  className="w-full text-center font-display font-extrabold uppercase leading-[0.84] flex justify-center overflow-hidden whitespace-nowrap"
+                  style={{
+                    fontSize: "clamp(3.75rem, min(25.5vw, 35dvh), 24rem)",
+                    letterSpacing: "0.025em",
+                  }}
+                >
+                  {PROFILE.masthead.split("").map((char, idx) => (
+                    <span key={`${char}-${idx}`} aria-hidden="true" className="inline-block overflow-hidden">
+                      <span data-masthead-char className="inline-block">
+                        {char}
+                      </span>
                     </span>
-                  </span>
-                ))}
-              </h1>
-            </div>
-          </section>
+                  ))}
+                </h1>
+              </div>
+            </section>
 
-          {/* Beat 3: Asymmetric 1/3 – 2/3 Artist Spread */}
+            {/* Beat 2: 3-Column Editorial Drag Strip (ALL WORK!) cleanly framed inside the first viewport */}
+            <DragShowcase
+              projects={topShowcase}
+              centerTitle="All Work!"
+              centerSubtitle="A featured selection of recent specimen works."
+              tip="TIP! Drag sideways to navigate"
+              compact
+            />
+          </div>
+
+          {/* Beat 3: Asymmetric 1/3 – 2/3 Artist Spread (matching reference scale contrast) */}
           <section
             aria-label="Profile overview"
-            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 py-10 md:py-14 safe-px"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 py-8 md:py-11 safe-px"
           >
             <div
               className="lg:col-span-4 flex flex-col justify-between lg:pr-8 lg:border-r"
               style={{ borderColor: "var(--rule-mid)" }}
             >
               <div>
-                <h2
-                  data-reveal="mask"
-                  className="font-display font-extrabold uppercase text-[clamp(2.9rem,6.5vw,6.8rem)] leading-[0.84] mb-5"
-                >
-                  <span className="block ruled-line pb-1">Interactive</span>
-                  <span className="block ruled-line pt-1 pb-1">Artist!</span>
+                <h2 data-reveal="mask" className="font-display font-extrabold uppercase mb-5 space-y-1">
+                  <FitTextLine className="font-display font-extrabold uppercase leading-[0.84] tracking-[-0.02em]">
+                    Interactive
+                  </FitTextLine>
+                  <FitTextLine className="font-display font-extrabold uppercase leading-[0.8] tracking-[-0.02em]">
+                    Artist!
+                  </FitTextLine>
                 </h2>
                 <div
                   data-reveal="plate"
                   data-parallax
-                  className="border border-[#1d1d1b] overflow-hidden aspect-[3/4] bg-[#7d6b5d] mb-5"
+                  className="plate-frame border border-[#1d1d1b] aspect-[3/4] bg-[#7d6b5d] mb-5"
                 >
-                  <img
-                    src={MEDIA.portraitSide}
-                    alt="Editorial profile illustration wearing geometric brass spectacles"
-                    width={600}
-                    height={800}
-                    className="w-full h-full object-cover object-top"
-                  />
+                  <div className="plate-zoom">
+                    <img
+                      src={MEDIA.portraitSide}
+                      alt="Editorial profile illustration wearing geometric brass spectacles"
+                      width={600}
+                      height={800}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
                 </div>
               </div>
               <p
@@ -155,86 +213,106 @@ export function HomePage() {
               </p>
             </div>
 
-            <div className="lg:col-span-8 lg:pl-8 flex flex-col justify-between">
+            <div className="lg:col-span-8 lg:pl-8 flex flex-col justify-between gap-6">
               <div
                 data-reveal="plate"
                 data-parallax
-                className="border border-[#1d1d1b] overflow-hidden aspect-[4/3] bg-[#7d6b5d] mb-6"
+                className="plate-frame border border-[#1d1d1b] aspect-[4/3] bg-[#7d6b5d]"
               >
-                <img
-                  src={MEDIA.portraitMain}
-                  alt={`Editorial portrait illustration of ${PROFILE.name}`}
-                  width={1024}
-                  height={768}
-                  fetchPriority="high"
-                  className="w-full h-full object-cover object-top"
-                />
+                <div className="plate-zoom">
+                  <img
+                    src={MEDIA.portraitMain}
+                    alt={`Editorial portrait illustration of ${PROFILE.name}`}
+                    width={1024}
+                    height={768}
+                    fetchPriority="high"
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
               </div>
-              <div data-reveal="stagger" className="space-y-0.5">
-                {PROFILE.roles.map((role, idx) => (
-                  <p
-                    key={role}
-                    data-stagger-item
-                    className={`font-display font-extrabold uppercase text-[clamp(2rem,5.8vw,6rem)] leading-[0.88] tracking-[-0.02em] ruled-line py-1 ${
-                      idx === PROFILE.roles.length - 1 ? "ink-underline" : ""
-                    }`}
-                  >
-                    {role}
-                  </p>
-                ))}
-              </div>
+              <FitTextStack
+                lines={PROFILE.roles}
+                className="space-y-1.5"
+                lineClassName="font-display font-extrabold uppercase tracking-[-0.015em]"
+                lastLineClassName="ink-underline"
+                maxSize={132}
+              />
             </div>
           </section>
 
-          {/* Beat 4: Edge-Filling WEBSITE Block + Serrated Postage Stamp */}
+          {/* Beat 4: Edge-Filling WEBSITE Block + Full-Height Flush-Right Serrated Postage Stamp */}
           <section
             aria-label="Practice statement"
-            className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch py-6 md:py-8 safe-px"
+            className="flex flex-col md:flex-row items-stretch gap-5 pt-2 pb-6 md:pb-8 safe-px"
           >
-            <div data-reveal="mask" className="md:col-span-9 masthead-banner">
-              <h2
-                className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.86]"
-                style={{ fontSize: "clamp(3.2rem, 17.5vw, 19rem)" }}
+            <div data-reveal="mask" className="flex-1 min-w-0 masthead-banner px-3 sm:px-6">
+              <FitTextLine
+                as="h2"
+                className="font-display font-extrabold uppercase leading-[0.84] tracking-[0.01em]"
+                maxSize={340}
               >
                 Website
-              </h2>
+              </FitTextLine>
             </div>
-            <div className="md:col-span-3 flex items-center justify-center">
-              <PostageStamp className="w-[min(210px,54vw)] md:w-full max-w-[230px]" />
+            <div className="flex items-center justify-center md:justify-end shrink-0 md:w-[clamp(165px,18vw,258px)]">
+              <PostageStamp className="w-[min(220px,62vw)] md:w-full" />
             </div>
           </section>
 
-          {/* Beat 5: Upcoming Next + Craft Plate + Think Create Deliver & Oval ALL WORK */}
+          {/* Beat 5: Dense Broadsheet Spread : Upcoming Next + Studio Plate | Think, Create DELIVER + Notes + Oval CTA */}
           <section
             aria-label="Featured entry and philosophy"
-            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 py-10 md:py-14 relative safe-px"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0 pb-8 md:pb-11 safe-px"
           >
             <div
-              data-reveal="rule"
-              aria-hidden="true"
-              className="absolute top-0 left-[var(--page-px)] right-[var(--page-px)] h-px"
-              style={{ backgroundColor: "var(--rule-mid)" }}
-            />
-            <div
-              className="lg:col-span-8 lg:pr-8 lg:border-r flex flex-col gap-8"
+              className="lg:col-span-8 lg:pr-8 lg:border-r flex flex-col gap-6"
               style={{ borderColor: "var(--rule-mid)" }}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
-                <div className="sm:col-span-5 sm:pr-5 sm:border-r border-[var(--rule-mid)]">
-                  <h2
-                    data-reveal="mask"
-                    className="font-display font-extrabold uppercase text-[clamp(2.2rem,4vw,3.8rem)] leading-[0.86] mb-3"
-                  >
-                    Upcoming Next
-                  </h2>
-                  <p className="font-editorial text-[clamp(1.3rem,2vw,1.95rem)] leading-[1.12] mb-4">
-                    Fresh entry : a selected specimen from the latest digital release.
-                  </p>
-                  <p className="text-xs font-body opacity-75">
-                    <strong className="font-display uppercase tracking-wider text-sm mr-1">Tip!</strong>
-                    Click the plate to explore
-                  </p>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-stretch">
+                <div className="sm:col-span-5 sm:pr-5 sm:border-r border-[var(--rule-mid)] flex flex-col justify-between gap-6">
+                  <div>
+                    <div data-reveal="mask" className="mb-3">
+                      <FitTextLine
+                        as="h2"
+                        className="font-display font-extrabold uppercase leading-[0.86] tracking-[-0.02em]"
+                        maxSize={92}
+                      >
+                        Upcoming Next
+                      </FitTextLine>
+                    </div>
+                    <p className="font-editorial text-[clamp(1.65rem,2.7vw,2.65rem)] leading-[1.08]">
+                      Fresh entry : a selected work from the latest digital releases.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <a
+                      href={`/work/${upcomingProject.slug}`}
+                      data-cursor="VIEW"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void navigateWithCurtain(`/work/${upcomingProject.slug}`, {
+                          color: "#1d1d1b",
+                          image: upcomingProject.heroImage,
+                        });
+                      }}
+                      className="group w-full py-3.5 px-5 min-h-[52px] bg-[#1d1d1b] text-[#cdc6be] font-display font-extrabold uppercase text-xl tracking-wide flex items-center justify-between hover:bg-[#c03f13] hover:text-white transition-colors"
+                    >
+                      <span>Open Case Study</span>
+                      <span
+                        aria-hidden="true"
+                        className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1"
+                      >
+                        →
+                      </span>
+                    </a>
+                    <p className="text-xs sm:text-sm font-body opacity-75">
+                      <strong className="font-display uppercase tracking-wider text-sm sm:text-base mr-1.5">Tip!</strong>
+                      Click on the plate to explore
+                    </p>
+                  </div>
                 </div>
+
                 <a
                   href={`/work/${upcomingProject.slug}`}
                   data-cursor="VIEW"
@@ -245,64 +323,85 @@ export function HomePage() {
                       image: upcomingProject.heroImage,
                     });
                   }}
-                  className="sm:col-span-7 group block"
+                  className="sm:col-span-7 group flex flex-col justify-between"
                 >
-                  <div
-                    data-reveal="plate"
-                    className="border border-[#1d1d1b] overflow-hidden aspect-[16/9] bg-[#beb5ab] mb-3"
-                  >
-                    <img
-                      src={upcomingProject.thumbImage}
-                      alt={upcomingProject.title}
-                      width={640}
-                      height={360}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
+                  <div>
+                    <div
+                      data-reveal="plate"
+                      className="plate-frame border border-[#1d1d1b] aspect-[16/9] bg-[#beb5ab] mb-3"
+                    >
+                      <div className="plate-zoom">
+                        <img
+                          src={upcomingProject.thumbImage}
+                          alt={upcomingProject.title}
+                          width={640}
+                          height={360}
+                          className="w-full h-full object-cover"
+                          style={{
+                            objectPosition: upcomingProject.objectPosition ?? "center center",
+                            ...(upcomingProject.imageFilter
+                              ? { ["--tone-filter" as string]: upcomingProject.imageFilter }
+                              : {}),
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-display text-2xl sm:text-[1.75rem] leading-none uppercase group-hover:text-[#c03f13] transition-colors">
+                        {upcomingProject.title}
+                      </h3>
+                      {upcomingProject.isNew && <span className="badge-new">New</span>}
+                    </div>
+                    <p className="font-body text-sm sm:text-[15px] leading-[1.45] opacity-85">
+                      {upcomingProject.summary}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-display text-2xl uppercase group-hover:text-[#c03f13] transition-colors">
-                      {upcomingProject.title}
-                    </h3>
-                    <span className="badge-new">New</span>
-                  </div>
-                  <p className="font-body text-sm leading-[1.45] opacity-85">
-                    {upcomingProject.summary}
-                  </p>
                 </a>
               </div>
 
-              <div
-                data-reveal="plate"
-                data-parallax
-                className="border border-[#1d1d1b] overflow-hidden aspect-[16/10] bg-[#7d6b5d]"
-              >
-                <img
-                  src={MEDIA.craftCollage}
-                  alt="Architectural shadow and travertine craft study"
-                  width={1024}
-                  height={640}
-                  className="w-full h-full object-cover"
-                />
+              <div>
+                <div
+                  data-reveal="plate"
+                  data-parallax
+                  className="plate-frame border border-[#1d1d1b] aspect-[16/9] bg-[#7d6b5d]"
+                >
+                  <div className="plate-zoom">
+                    <img
+                      src={MEDIA.craftCollage}
+                      alt="Editorial studio tabletop craft collage"
+                      width={1024}
+                      height={576}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 font-body text-xs uppercase tracking-[0.08em] opacity-70">
+                  <span>Fig. 04 · Studio Drafting Desk &amp; Broadsheet Grid Proofs</span>
+                  <span>Jakarta · {PROFILE.editionDate}</span>
+                </div>
               </div>
             </div>
 
-            <div className="lg:col-span-4 lg:pl-8 flex flex-col justify-between gap-8">
-              <div>
-                <h2
-                  data-reveal="mask"
-                  className="font-display font-extrabold uppercase text-[clamp(2.8rem,5.4vw,5.6rem)] leading-[0.84] mb-6"
-                >
-                  <span className="block ruled-line pb-1">Think, Create</span>
-                  <span className="block pt-1">Deliver</span>
-                </h2>
-                <p className="dropcap font-body text-[clamp(1.05rem,1.4vw,1.35rem)] leading-[1.48] mb-5">
-                  A strong digital project emerges from clear structure and honest collaboration.
-                  I design, develop, and deliver editorial websites built for clarity and longevity.
-                </p>
-                <p className="font-body text-[clamp(1rem,1.3vw,1.25rem)] leading-[1.5] opacity-90">
-                  Like a print artisan, each build starts with raw grid proportions and typography
-                  before motion and interactive shaders are layered with restraint.
-                </p>
+            <div className="lg:col-span-4 lg:pl-8 flex flex-col gap-8">
+              <div className="flex-1">
+                <div className="lg:sticky lg:top-[calc(var(--nav-h)+1.5rem)]">
+                  <h2 data-reveal="mask" className="font-display font-extrabold uppercase mb-5 space-y-1">
+                    <FitTextLine className="font-display font-extrabold uppercase leading-[0.84] tracking-[-0.02em]">
+                      Think, Create
+                    </FitTextLine>
+                    <FitTextLine className="font-display font-extrabold uppercase leading-[0.8] tracking-[-0.02em]">
+                      Deliver
+                    </FitTextLine>
+                  </h2>
+                  <p className="dropcap font-body text-[clamp(1.08rem,1.46vw,1.42rem)] leading-[1.48] mb-5">
+                    A strong digital project is created by clear structure and deep collaboration.
+                    I design, develop, and deliver editorial websites built for clarity and longevity.
+                  </p>
+                  <p className="font-body text-[clamp(1.02rem,1.34vw,1.28rem)] leading-[1.5] opacity-90">
+                    Like a print artisan, I start from raw grid proportions and expressive typography
+                    before layering motion choreography and tactile WebGL craft with restraint.
+                  </p>
+                </div>
               </div>
 
               <a
@@ -311,9 +410,9 @@ export function HomePage() {
                 data-cursor="OPEN"
                 onClick={(e) => {
                   e.preventDefault();
-                  void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
+                  void navigateWithCurtain("/work", { color: "#1d1d1b", horizontal: true });
                 }}
-                className="oval-cta"
+                className="oval-cta shrink-0"
               >
                 <span className="oval-label">All Work</span>
                 <span className="oval-arrow" aria-hidden="true">→</span>
@@ -321,10 +420,10 @@ export function HomePage() {
             </div>
           </section>
 
-          {/* Beat 6: 4-Column Newspaper Edition Numbers Strip (zero 320px collision) */}
+          {/* Beat 6: 4-Column Edition & Craft Numbers Strip */}
           <section
-            aria-label="Specimen edition numbers"
-            className="py-8 md:py-10 relative safe-px"
+            aria-label="Studio edition metrics"
+            className="py-7 md:py-9 relative safe-px"
           >
             <div
               data-reveal="rule"
@@ -368,76 +467,122 @@ export function HomePage() {
             </div>
           </section>
 
-          {/* Beat 7: Typographic Poster Collage (THE PIXEL / CRAFT / ARTISAN) */}
+          {/* Beat 7: Full 3-Row Typographic Poster Collage (THE PIXEL / CRAFTED / ARTISAN) */}
           <section
             aria-label="Editorial typographic statement"
-            className="py-10 md:py-16 space-y-6 safe-px"
+            className="py-8 md:py-12 space-y-5 md:space-y-6 safe-px"
           >
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              <div className="md:col-span-6 flex items-center gap-4">
-                <div
-                  data-reveal="plate"
-                  className="hidden sm:block w-28 md:w-36 aspect-[3/4] border border-[#1d1d1b] overflow-hidden shrink-0 bg-[#7d6b5d]"
-                >
-                  <img
-                    src={MEDIA.portraitSide}
-                    alt="Editorial profile close-up"
-                    width={240}
-                    height={320}
-                    className="w-full h-full object-cover object-top"
-                  />
+            {/* Row 1: [Cropped Portrait + THE] / [PIXEL]  |  Tall Editorial Plate */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+              <div className="md:col-span-6 flex flex-col justify-between gap-4">
+                <div className="flex items-stretch gap-4">
+                  <div
+                    data-reveal="plate"
+                    className="plate-frame hidden sm:block w-28 md:w-36 lg:w-44 aspect-[3/4] border border-[#1d1d1b] shrink-0 bg-[#7d6b5d]"
+                  >
+                    <div className="plate-zoom">
+                      <img
+                        src={MEDIA.portraitSide}
+                        alt="Editorial portrait detail"
+                        width={260}
+                        height={340}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex-1 flex items-center min-w-0">
+                    <div data-reveal="mask" className="w-full">
+                      <FitTextLine
+                        className="font-display font-extrabold uppercase leading-[0.8] tracking-[-0.02em]"
+                        maxSize={250}
+                      >
+                        The
+                      </FitTextLine>
+                    </div>
+                  </div>
                 </div>
-                <h2
-                  data-reveal="mask"
-                  className="font-display font-extrabold uppercase text-[clamp(3.8rem,10.5vw,10rem)] leading-[0.82]"
-                >
-                  The
-                  <br />
-                  Pixel
-                </h2>
+                <div data-reveal="mask" className="w-full">
+                  <FitTextLine
+                    as="h2"
+                    className="font-display font-extrabold uppercase leading-[0.78] tracking-[-0.02em]"
+                    maxSize={290}
+                  >
+                    Pixel
+                  </FitTextLine>
+                </div>
               </div>
+
               <div
                 data-reveal="plate"
                 data-parallax
-                className="md:col-span-6 border border-[#1d1d1b] overflow-hidden aspect-[4/3] bg-[#7d6b5d]"
+                className="plate-frame md:col-span-6 border border-[#1d1d1b] aspect-[4/3] md:aspect-auto min-h-[260px] bg-[#7d6b5d]"
               >
-                <img
-                  src={MEDIA.portraitMain}
-                  alt="Editorial portrait print plate"
-                  width={800}
-                  height={600}
-                  className="w-full h-full object-cover object-top"
-                />
+                <div className="plate-zoom absolute inset-0">
+                  <img
+                    src={MEDIA.portraitMain}
+                    alt="Editorial portrait print plate"
+                    width={800}
+                    height={700}
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
               </div>
             </div>
 
+            {/* Row 2: Framed Sculpture Plate + Edge-to-Edge CRAFTED */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div
+                data-reveal="plate"
+                className="plate-frame md:col-span-3 border border-[#1d1d1b] aspect-[4/3] md:aspect-[5/4] bg-[#7d6b5d]"
+              >
+                <div className="plate-zoom">
+                  <img
+                    src={MEDIA.editorialTrophy}
+                    alt="Brushed brass sculptural craft trophy illustration"
+                    width={480}
+                    height={384}
+                    className="w-full h-full object-cover object-center"
+                  />
+                </div>
+              </div>
+              <div data-reveal="mask" className="md:col-span-9 flex items-center">
+                <FitTextLine
+                  className="font-display font-extrabold uppercase leading-[0.8] tracking-[-0.015em]"
+                  maxSize={280}
+                >
+                  Crafted
+                </FitTextLine>
+              </div>
+            </div>
+
+            {/* Row 3: Edge-Filling Inverted ARTISAN Block + Clean Editorial Colophon */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-              <div data-reveal="mask" className="md:col-span-8 masthead-banner">
-                <h2
-                  className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.86]"
-                  style={{ fontSize: "clamp(3.4rem, 15.5vw, 15rem)" }}
+              <div data-reveal="mask" className="md:col-span-8 masthead-banner px-3 sm:px-6">
+                <FitTextLine
+                  as="h2"
+                  className="font-display font-extrabold uppercase leading-[0.84] tracking-[0.01em]"
+                  maxSize={285}
                 >
                   Artisan
-                </h2>
+                </FitTextLine>
               </div>
-              <div className="md:col-span-4 flex flex-col justify-center gap-3">
-                <p className="font-body text-[clamp(1rem,1.25vw,1.2rem)] leading-[1.45] opacity-90">
-                  Placeholder specimen edition prepared for{" "}
-                  <strong className="font-semibold">{PROFILE.name}</strong>. Replace dummy
-                  collaborations, notes, and case studies anytime inside{" "}
-                  <code className="text-xs px-1 py-0.5 bg-[var(--paper-deep)]">
-                    src/data/portfolio.ts
-                  </code>
-                  .
+              <div className="md:col-span-4 flex flex-col justify-between gap-3 py-1">
+                <p className="font-body text-[clamp(1.05rem,1.38vw,1.32rem)] leading-[1.42] opacity-90">
+                  Across independent commissions and studio collaborations,{" "}
+                  <span className="ink-underline">every edition</span> balances typographic
+                  restraint with interactive depth.
                 </p>
-                <p
-                  data-reveal="mask"
-                  className="font-display font-extrabold uppercase text-[clamp(2.2rem,3.6vw,3.5rem)] leading-[0.88]"
-                >
-                  Editorial Craft
-                </p>
-                <p className="font-body text-sm opacity-75">
-                  Paper Texture • Hairline Rules • On-Demand WebGL • Single Lenis Engine
+                <div data-reveal="mask" className="w-full">
+                  <FitTextLine
+                    as="p"
+                    className="font-display font-extrabold uppercase leading-[0.86] tracking-[-0.02em]"
+                    maxSize={118}
+                  >
+                    {PROFILE.masthead}
+                  </FitTextLine>
+                </div>
+                <p className="font-body text-sm md:text-base opacity-85 leading-[1.4]">
+                  Art Direction, Editorial Systems, Interactive Motion, Creative Coding &amp; WebGL.
                 </p>
               </div>
             </div>
@@ -446,11 +591,11 @@ export function HomePage() {
           {/* Beat 8: 4-Card Overlapping Coupon Deck */}
           <ReviewDeck />
 
-          {/* Beat 9: Bottom 3-Column Highlight Strip */}
+          {/* Beat 9: Bottom Distinct Showcase Strip (MORE WORKS! instead of repeating ALL WORK!) */}
           <DragShowcase
             projects={bottomShowcase}
-            centerTitle="All Work!"
-            centerSubtitle="Handpicked highlights spanning recent editions."
+            centerTitle="More Works!"
+            centerSubtitle="Curated editions from the studio archive."
             tip="TIP! Drag or click sides to explore"
           />
 

@@ -54,6 +54,8 @@
   img {
     display: block;
     max-width: 100%;
+    filter: var(--tone-filter, none);
+    transition: filter 600ms var(--ease-expo-out), transform 950ms var(--ease-expo-out);
   }
 
   h1,
@@ -82,12 +84,33 @@
 /* Monochrome Ink Filter Toggle */
 html.bw-ink-mode img {
   filter: grayscale(100%) contrast(1.12) !important;
-  transition: filter 300ms ease-out;
+  transition: filter 400ms ease-out, transform 950ms var(--ease-expo-out);
 }
 
-img {
-  filter: var(--tone-filter, none);
-  transition: filter 300ms ease-out;
+/* Silky Editorial Plate Hover Zoom (GPU-only, never conflicts with GSAP parallax) */
+.plate-frame {
+  position: relative;
+  overflow: hidden;
+  contain: paint;
+}
+.plate-zoom {
+  width: 100%;
+  height: 100%;
+  transform: scale(1) translateZ(0);
+  transition: transform 950ms var(--ease-expo-out);
+  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .plate-frame:hover .plate-zoom,
+  .group:hover .plate-zoom,
+  .group:focus-visible .plate-zoom {
+    transform: scale(1.055) translateZ(0);
+  }
+  .plate-frame:hover img,
+  .group:hover .plate-frame img,
+  .group:focus-visible .plate-frame img {
+    filter: var(--tone-filter, none) contrast(1.04) brightness(1.02);
+  }
 }
 
 /* Dual Newsprint Pulp Grain (multiply on light paper + screen fiber speckle on dark ink) */
@@ -116,21 +139,7 @@ img {
   background-size: 220px 220px;
 }
 
-/* Silent refresh preloader mark: stays invisible on fast reloads (<260ms) */
-@keyframes preloader-mark-fade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 0.72;
-    transform: translateY(0);
-  }
-}
-.preloader-mark {
-  opacity: 0;
-  animation: preloader-mark-fade 400ms ease 260ms forwards;
-}
+/* Preloader mark motion is now choreographed exclusively by GSAP in TransitionContext */
 
 /* Typography Helpers */
 .font-display {
@@ -161,11 +170,6 @@ img {
   font-weight: 800;
   text-transform: uppercase;
   user-select: text;
-}
-
-/* Ruled Newspaper Display Line */
-.ruled-line {
-  border-bottom: 1px solid var(--rule-faint);
 }
 
 /* Inverted Broadsheet Drop Cap */
@@ -371,10 +375,6 @@ img {
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;
-  }
-  .preloader-mark {
-    animation: none;
-    opacity: 0;
   }
   *,
   *::before,

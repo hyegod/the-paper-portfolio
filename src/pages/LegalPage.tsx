@@ -23,8 +23,11 @@ export function LegalPage() {
         <section className="pt-6 md:pt-8 pb-10 safe-px">
           <div data-reveal="mask" className="masthead-banner w-full mb-8">
             <h1
-              className="w-full text-center font-display font-extrabold uppercase tracking-[-0.025em] leading-[0.88]"
-              style={{ fontSize: "clamp(2.6rem, 15.5vw, 15.5rem)" }}
+              className="w-full text-center font-display font-extrabold uppercase leading-[0.85]"
+              style={{
+                fontSize: "clamp(2.8rem, 19.5vw, 18.5rem)",
+                letterSpacing: "0.01em",
+              }}
             >
               Legal Notice
             </h1>

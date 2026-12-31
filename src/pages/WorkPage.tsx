@@ -1,27 +1,39 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { NewspaperNav } from "../components/NewspaperNav";
 import { PostageStamp } from "../components/PostageStamp";
+import { FitTextLine } from "../components/FitTextLine";
 import { MarqueeCTA } from "../components/MarqueeCTA";
 import { Footer } from "../components/Footer";
 import { useTransition } from "../context/TransitionContext";
 import { PROFILE, PROJECTS } from "../data/portfolio";
 import { useLenis } from "../lib/useLenis";
 
+const SPINE_CLOSED_W = 94;
+const END_PANEL_W = 360;
+
+function getOpenSpineWidth(): number {
+  if (typeof window === "undefined") return 480;
+  return Math.round(Math.min(500, Math.max(410, window.innerWidth * 0.36)));
+}
+
 /**
- * Iconic horizontal vertical-spine bookshelf on desktop (lg+),
- * balanced 2-column broadsheet grid on tablet (md),
- * and crisp newspaper thumbnail list on phones (<md).
+ * Iconic horizontal vertical-spine bookshelf on desktop (lg+).
+ * Clicking any spine (or using ArrowLeft/ArrowRight) expands it AND smoothly glides it
+ * into the center of the viewport so users never have to manually scroll right first.
+ * Tablet (md): 2-column broadsheet plate grid. Phone (<md): newspaper thumbnail list.
  */
 export function WorkPage() {
   const { navigateWithCurtain } = useTransition();
   const [openSlug, setOpenSlug] = useState<string>(PROJECTS[0].slug);
   const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true,
   );
   const [wrapperEl, setWrapperEl] = useState<HTMLElement | null>(null);
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
+  const introRef = useRef<HTMLElement | null>(null);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const settleTimersRef = useRef<number[]>([]);
   const dragRef = useRef<{ active: boolean; startX: number; scrollStart: number; moved: boolean }>({
     active: false,
     startX: 0,
@@ -31,9 +43,11 @@ export function WorkPage() {
 
   useEffect(() => {
     document.title = `Work : ${PROFILE.paperTitle}`;
-    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   const lenisRef = useLenis({
@@ -42,6 +56,66 @@ export function WorkPage() {
     content: contentEl,
     enabled: isDesktop,
   });
+
+  const clearSettleTimers = useCallback(() => {
+    settleTimersRef.current.forEach((id) => window.clearTimeout(id));
+    settleTimersRef.current = [];
+  }, []);
+
+  useEffect(() => clearSettleTimers, [clearSettleTimers]);
+
+  // Smoothly scroll the opened spine into the horizontal center of the desktop bookshelf
+  const centerSpineAtIndex = useCallback(
+    (targetIdx: number) => {
+      if (!wrapperEl || targetIdx < 0) return;
+      clearSettleTimers();
+
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const introW = introRef.current?.offsetWidth ?? 490;
+      const openW = getOpenSpineWidth();
+      const viewportW = wrapperEl.clientWidth;
+
+      // Exact post-transition geometry: all spines before targetIdx will be closed (SPINE_CLOSED_W)
+      const finalLeft = introW + targetIdx * SPINE_CLOSED_W;
+      const finalTotalW = introW + (PROJECTS.length - 1) * SPINE_CLOSED_W + openW + END_PANEL_W;
+      const finalMaxScroll = Math.max(0, finalTotalW - viewportW);
+      const idealScroll = finalLeft + openW / 2 - viewportW / 2;
+      const targetScroll = Math.round(Math.min(finalMaxScroll, Math.max(0, idealScroll)));
+
+      const applyScroll = (duration: number) => {
+        const lenis = lenisRef.current;
+        if (lenis) {
+          lenis.resize();
+          lenis.scrollTo(targetScroll, {
+            immediate: reduced,
+            duration,
+            easing: (t: number) => 1 - Math.pow(1 - t, 4),
+            force: true,
+          });
+        } else {
+          wrapperEl.scrollTo({
+            left: targetScroll,
+            behavior: reduced ? "auto" : "smooth",
+          });
+        }
+      };
+
+      // Kick off smooth centering immediately, then re-sync Lenis bounds mid/post width transition
+      requestAnimationFrame(() => applyScroll(0.85));
+      settleTimersRef.current.push(
+        window.setTimeout(() => {
+          lenisRef.current?.resize();
+        }, 240),
+        window.setTimeout(() => {
+          lenisRef.current?.resize();
+          if (Math.abs(wrapperEl.scrollLeft - targetScroll) > 6) {
+            applyScroll(0.35);
+          }
+        }, 540),
+      );
+    },
+    [wrapperEl, lenisRef, clearSettleTimers],
+  );
 
   useEffect(() => {
     if (!isDesktop || !wrapperEl) return;
@@ -91,7 +165,7 @@ export function WorkPage() {
     );
   }, [isDesktop, openSlug, contentEl]);
 
-  // Keyboard ArrowLeft/ArrowRight navigation across spines on desktop
+  // Keyboard ArrowLeft/ArrowRight navigation across spines with automatic centering
   useEffect(() => {
     if (!isDesktop) return;
     const onKey = (e: KeyboardEvent) => {
@@ -99,27 +173,34 @@ export function WorkPage() {
       if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA") return;
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
       const curIdx = PROJECTS.findIndex((p) => p.slug === openSlug);
-      if (curIdx < 0) return;
       const nextIdx =
-        e.key === "ArrowRight"
-          ? (curIdx + 1) % PROJECTS.length
-          : (curIdx - 1 + PROJECTS.length) % PROJECTS.length;
+        curIdx < 0
+          ? 0
+          : e.key === "ArrowRight"
+            ? (curIdx + 1) % PROJECTS.length
+            : (curIdx - 1 + PROJECTS.length) % PROJECTS.length;
       setOpenSlug(PROJECTS[nextIdx].slug);
-      window.setTimeout(() => lenisRef.current?.resize(), 520);
+      centerSpineAtIndex(nextIdx);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isDesktop, openSlug, lenisRef]);
+  }, [isDesktop, openSlug, centerSpineAtIndex]);
 
-  const handleToggleSpine = (slug: string) => {
+  const handleToggleSpine = (slug: string, idx: number) => {
     if (dragRef.current.moved) {
       dragRef.current.moved = false;
       return;
     }
-    setOpenSlug((prev) => (prev === slug ? "" : slug));
-    window.setTimeout(() => {
-      lenisRef.current?.resize();
-    }, 520);
+    const willOpen = openSlug !== slug;
+    setOpenSlug(willOpen ? slug : "");
+    if (willOpen) {
+      centerSpineAtIndex(idx);
+    } else {
+      clearSettleTimers();
+      settleTimersRef.current.push(
+        window.setTimeout(() => lenisRef.current?.resize(), 520),
+      );
+    }
   };
 
   const onShelfPointerDown = (e: React.PointerEvent<HTMLElement>) => {
@@ -180,33 +261,52 @@ export function WorkPage() {
             <div ref={setContentEl} className="flex h-full w-max items-stretch">
               {/* Intro Spread Panel */}
               <section
-                className="flex flex-col justify-between h-full px-10 py-10 border-r shrink-0"
-                style={{ width: "clamp(460px, 40vw, 600px)", borderColor: "var(--rule-mid)" }}
+                ref={introRef}
+                className="flex flex-col justify-between h-full px-8 py-8 border-r shrink-0 gap-5"
+                style={{ width: "clamp(420px, 34vw, 500px)", borderColor: "var(--rule-mid)" }}
               >
-                <div>
-                  <div className="masthead-banner w-fit px-4 mb-2.5">
-                    <h1 className="font-display font-extrabold uppercase text-[clamp(4.4rem,8.4vw,7.8rem)] leading-[0.84]">
+                <div className="space-y-3">
+                  <div className="masthead-banner w-full px-3">
+                    <FitTextLine
+                      as="h1"
+                      className="font-display font-extrabold uppercase leading-[0.84]"
+                      maxSize={132}
+                    >
                       Featured
-                    </h1>
+                    </FitTextLine>
                   </div>
-                  <div className="flex items-center gap-5">
-                    <div className="masthead-banner w-fit px-4">
-                      <span className="font-display font-extrabold uppercase text-[clamp(4.4rem,8.4vw,7.8rem)] leading-[0.84]">
+                  <div className="flex items-stretch gap-4">
+                    <div className="masthead-banner flex-1 min-w-0 px-3">
+                      <FitTextLine
+                        className="font-display font-extrabold uppercase leading-[0.84]"
+                        maxSize={132}
+                      >
                         Work
-                      </span>
+                      </FitTextLine>
                     </div>
-                    <PostageStamp className="w-28 shrink-0" />
+                    <div className="flex items-center justify-end shrink-0 w-[112px] xl:w-[126px]">
+                      <PostageStamp className="w-full" />
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <p className="dropcap font-body text-lg leading-[1.52] max-w-[34ch]">
-                    As an artisan, I like to start from raw paper structure and craft memorable
-                    digital work that stands apart. Select any vertical book spine to inspect
-                    its specimen summary and enter the case study.
+                <div className="border-y border-[var(--rule-mid)] py-4 space-y-2">
+                  <div className="flex items-baseline justify-between font-body text-xs uppercase tracking-[0.1em] opacity-75">
+                    <span>Selected Archive Index</span>
+                    <span>{PROJECTS.length} Editions · 2023 : {PROFILE.editionDate}</span>
+                  </div>
+                  <p className="font-editorial text-xl xl:text-2xl leading-[1.15]">
+                    Flagship commerce, architectural monographs, and tactile WebGL publications.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <p className="dropcap font-body text-base xl:text-lg leading-[1.5]">
+                    As an artisan, I start from raw grid structure to build iconic digital editions
+                    that stand apart. Click any book spine to slide it cleanly into center focus.
                   </p>
                   <p className="text-xs font-display uppercase tracking-[0.12em] opacity-70">
-                    Scroll, drag sideways, or use arrow keys →
+                    Click any spine, scroll sideways, or use arrow keys →
                   </p>
                 </div>
               </section>
@@ -217,17 +317,18 @@ export function WorkPage() {
                 return (
                   <article
                     key={project.slug}
+                    data-spine-slug={project.slug}
                     className="work-spine-item flex h-full border-r shrink-0 transition-[width,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden"
                     style={{
                       borderColor: "var(--rule-mid)",
                       backgroundColor: isOpen ? "var(--paper-deep)" : "var(--paper-base)",
-                      width: isOpen ? "clamp(420px, 38vw, 520px)" : "94px",
+                      width: isOpen ? "clamp(410px, 36vw, 500px)" : `${SPINE_CLOSED_W}px`,
                     }}
                   >
                     <button
                       type="button"
                       data-cursor="OPEN"
-                      onClick={() => handleToggleSpine(project.slug)}
+                      onClick={() => handleToggleSpine(project.slug, idx)}
                       aria-expanded={isOpen}
                       aria-label={`${isOpen ? "Collapse" : "Expand"} ${project.title}`}
                       className="brand-spine-btn w-[94px] shrink-0 h-full flex flex-col items-center justify-between py-8 hover:bg-[#beb5ab]/70 transition-colors"
@@ -252,57 +353,81 @@ export function WorkPage() {
                     {isOpen && (
                       <div
                         data-spine-panel
-                        className="flex-1 min-w-0 h-full flex flex-col justify-between p-7 border-l border-[var(--rule-faint)]"
+                        className="flex-1 min-w-0 h-full flex flex-col justify-between p-6 xl:p-7 border-l border-[var(--rule-faint)] gap-4"
                       >
-                        <div>
-                          <div className="border border-[#1d1d1b] overflow-hidden aspect-[16/10] bg-[#beb5ab] mb-5">
-                            <img
-                              src={project.thumbImage}
-                              alt={project.title}
-                              width={640}
-                              height={400}
-                              className="w-full h-full object-cover"
-                              style={{
-                                objectPosition: project.objectPosition ?? "center center",
-                                ...(project.imageFilter
-                                  ? { ["--tone-filter" as string]: project.imageFilter }
-                                  : {}),
-                              }}
-                            />
+                        <div className="space-y-3">
+                          <div className="plate-frame border border-[#1d1d1b] aspect-[16/10] bg-[#beb5ab]">
+                            <div className="plate-zoom">
+                              <img
+                                src={project.thumbImage}
+                                alt={project.title}
+                                width={640}
+                                height={400}
+                                className="w-full h-full object-cover"
+                                style={{
+                                  objectPosition: project.objectPosition ?? "center center",
+                                  ...(project.imageFilter
+                                    ? { ["--tone-filter" as string]: project.imageFilter }
+                                    : {}),
+                                }}
+                              />
+                            </div>
                           </div>
-                          <div className="flex flex-wrap gap-2 mb-3">
-                            {project.categories.map((cat) => (
-                              <span
-                                key={cat}
-                                className="px-2 py-0.5 bg-[#1d1d1b] text-[#cdc6be] font-display uppercase text-xs tracking-wider"
-                              >
-                                {cat}
-                              </span>
-                            ))}
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <div className="flex flex-wrap gap-1.5">
+                              {project.categories.map((cat) => (
+                                <span
+                                  key={cat}
+                                  className="px-2 py-0.5 bg-[#1d1d1b] text-[#cdc6be] font-display uppercase text-xs tracking-wider"
+                                >
+                                  {cat}
+                                </span>
+                              ))}
+                            </div>
+                            <span className="font-body text-xs uppercase tracking-[0.08em] opacity-70">
+                              Edition {project.year}
+                            </span>
                           </div>
-                          <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.88] mb-3">
+                          <h2 className="font-display font-extrabold uppercase text-4xl leading-[0.88]">
                             {project.title}
                           </h2>
-                          <p className="font-body text-base leading-[1.5] opacity-90">
+                          <p className="font-body text-sm xl:text-base leading-[1.48] opacity-90">
                             {project.summary}
                           </p>
                         </div>
 
-                        <a
-                          href={`/work/${project.slug}`}
-                          data-cursor="VIEW"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            void navigateWithCurtain(`/work/${project.slug}`, {
-                              color: "#1d1d1b",
-                              image: project.heroImage,
-                            });
-                          }}
-                          className="mt-6 w-full py-3 px-5 min-h-[48px] bg-[#1d1d1b] text-[#cdc6be] font-display font-extrabold uppercase text-xl tracking-wide flex items-center justify-between hover:bg-[#c03f13] hover:text-white transition-colors"
-                        >
-                          <span>Open Case Study</span>
-                          <span aria-hidden="true">→</span>
-                        </a>
+                        <div className="space-y-4">
+                          <dl className="divide-y divide-[var(--rule-faint)] border-y border-[var(--rule-mid)] font-body text-xs sm:text-sm">
+                            <div className="py-2 flex items-baseline justify-between gap-3">
+                              <dt className="uppercase tracking-[0.08em] opacity-65 shrink-0">Client</dt>
+                              <dd className="text-right font-medium truncate">{project.client}</dd>
+                            </div>
+                            <div className="py-2 flex items-baseline justify-between gap-3">
+                              <dt className="uppercase tracking-[0.08em] opacity-65 shrink-0">Role</dt>
+                              <dd className="text-right truncate">{project.role}</dd>
+                            </div>
+                            <div className="py-2 flex items-baseline justify-between gap-3">
+                              <dt className="uppercase tracking-[0.08em] opacity-65 shrink-0">Scope</dt>
+                              <dd className="text-right leading-snug">{project.deliverables.join(" · ")}</dd>
+                            </div>
+                          </dl>
+
+                          <a
+                            href={`/work/${project.slug}`}
+                            data-cursor="VIEW"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              void navigateWithCurtain(`/work/${project.slug}`, {
+                                color: "#1d1d1b",
+                                image: project.heroImage,
+                              });
+                            }}
+                            className="w-full py-3 px-5 min-h-[48px] bg-[#1d1d1b] text-[#cdc6be] font-display font-extrabold uppercase text-xl tracking-wide flex items-center justify-between hover:bg-[#c03f13] hover:text-white transition-colors"
+                          >
+                            <span>Open Case Study</span>
+                            <span aria-hidden="true">→</span>
+                          </a>
+                        </div>
                       </div>
                     )}
                   </article>
@@ -312,10 +437,10 @@ export function WorkPage() {
               {/* End Panel */}
               <section
                 className="flex flex-col items-center justify-center text-center h-full px-12 shrink-0"
-                style={{ width: "360px" }}
+                style={{ width: `${END_PANEL_W}px` }}
               >
                 <p className="font-editorial text-4xl leading-tight mb-6">
-                  End of specimen archive
+                  End of selected archive
                 </p>
                 <a
                   href="/about"
@@ -337,26 +462,27 @@ export function WorkPage() {
       ) : (
         /* Tablet 2-Column Grid & Mobile Vertical Thumbnail List */
         <main id="main-content" className="w-full safe-px">
-          <section className="py-6 border-b border-[var(--rule-mid)]">
-            <div className="masthead-banner w-full mb-2">
-              <h1
-                className="w-full text-center font-display font-extrabold uppercase leading-[0.88]"
-                style={{ fontSize: "clamp(3rem, 17.5vw, 6.8rem)" }}
+          <section className="py-6 border-b border-[var(--rule-mid)] space-y-2.5">
+            <div className="masthead-banner w-full px-3">
+              <FitTextLine
+                as="h1"
+                className="font-display font-extrabold uppercase leading-[0.86]"
+                maxSize={170}
               >
                 Featured
-              </h1>
+              </FitTextLine>
             </div>
-            <div className="grid grid-cols-12 gap-3 items-stretch">
-              <div className="col-span-8 masthead-banner">
-                <span
-                  className="font-display font-extrabold uppercase leading-[0.88]"
-                  style={{ fontSize: "clamp(2.8rem, 16vw, 6.2rem)" }}
+            <div className="flex items-stretch gap-3">
+              <div className="masthead-banner flex-1 min-w-0 px-3">
+                <FitTextLine
+                  className="font-display font-extrabold uppercase leading-[0.86]"
+                  maxSize={165}
                 >
                   Work
-                </span>
+                </FitTextLine>
               </div>
-              <div className="col-span-4 flex items-center justify-center">
-                <PostageStamp className="w-full max-w-[116px]" />
+              <div className="flex items-center justify-end shrink-0 w-[clamp(86px,22vw,164px)]">
+                <PostageStamp className="w-full" />
               </div>
             </div>
           </section>
@@ -376,18 +502,20 @@ export function WorkPage() {
                 }}
                 className="group block border border-[#1d1d1b] bg-[var(--paper-tint)] overflow-hidden"
               >
-                <div className="aspect-[16/10] overflow-hidden border-b border-[#1d1d1b] bg-[#beb5ab]">
-                  <img
-                    src={project.thumbImage}
-                    alt={project.title}
-                    width={640}
-                    height={400}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    style={{
-                      objectPosition: project.objectPosition ?? "center center",
-                      ...(project.imageFilter ? { ["--tone-filter" as string]: project.imageFilter } : {}),
-                    }}
-                  />
+                <div className="plate-frame aspect-[16/10] border-b border-[#1d1d1b] bg-[#beb5ab]">
+                  <div className="plate-zoom">
+                    <img
+                      src={project.thumbImage}
+                      alt={project.title}
+                      width={640}
+                      height={400}
+                      className="w-full h-full object-cover"
+                      style={{
+                        objectPosition: project.objectPosition ?? "center center",
+                        ...(project.imageFilter ? { ["--tone-filter" as string]: project.imageFilter } : {}),
+                      }}
+                    />
+                  </div>
                 </div>
                 <div className="p-4">
                   <div className="flex items-center justify-between gap-2 mb-1">

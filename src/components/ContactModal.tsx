@@ -3,13 +3,10 @@ import gsap from "gsap";
 import { useTransition } from "../context/TransitionContext";
 import { PROFILE } from "../data/portfolio";
 
-const SCOPES = ["Editorial Portfolio", "Brand & Web System", "Creative Development", "Other Inquiry"];
-
 export function ContactModal() {
   const { contactOpen, contactSubject, closeContact } = useTransition();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [scope, setScope] = useState(SCOPES[0]);
   const [brief, setBrief] = useState("");
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -135,7 +132,7 @@ export function ContactModal() {
           <div className="flex items-start justify-between gap-3 border-b border-[var(--rule-mid)] pb-4 mb-5">
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-[0.12em] font-body opacity-75 mb-1 break-words">
-                Telegram Dispatch · {contactSubject}
+                Dispatch · {contactSubject}
               </p>
               <h2
                 id="contact-modal-title"
@@ -229,24 +226,6 @@ export function ContactModal() {
                     className="w-full min-h-[44px] px-3 py-2 bg-transparent border border-[#1d1d1b] font-body text-base focus:bg-[#d3cbc2]"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label htmlFor="dispatch-scope" className="block font-display uppercase text-sm tracking-wider mb-1">
-                  Project Scope
-                </label>
-                <select
-                  id="dispatch-scope"
-                  value={scope}
-                  onChange={(e) => setScope(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 bg-[var(--paper-base)] border border-[#1d1d1b] font-body text-base"
-                >
-                  {SCOPES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div>

@@ -28,7 +28,7 @@ export function Footer() {
             href="/legal"
             onClick={(e) => {
               e.preventDefault();
-              void navigateWithCurtain("/legal", { color: "#cdc6be" });
+              void navigateWithCurtain("/legal", { color: "#1d1d1b" });
             }}
             className="font-body text-sm md:text-base underline underline-offset-4 hover:text-[#c03f13] transition-colors min-h-[44px] min-w-[44px] px-1 inline-flex items-center justify-center"
           >

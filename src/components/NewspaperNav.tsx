@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTransition } from "../context/TransitionContext";
 import { PROFILE } from "../data/portfolio";
 
@@ -7,62 +8,74 @@ interface NewspaperNavProps {
 
 /**
  * Pure 3-part minimalist newspaper header (Location | Masthead | 2-line Hamburger).
- * Zero inline nav links because all navigation lives in the monumental MenuOverlay.
+ * Renders strictly ONE <header> landmark in the DOM at any breakpoint.
  */
 export function NewspaperNav({ mode = "horizontal" }: NewspaperNavProps) {
-  const { menuOpen, toggleMenu, navigateWithCurtain } = useTransition();
+  const { menuOpen, menuNavigating, toggleMenu, navigateWithCurtain } = useTransition();
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true,
+  );
+
+  useEffect(() => {
+    if (mode !== "vertical") return;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [mode]);
 
   const handleHome = (e: React.MouseEvent) => {
     e.preventDefault();
     void navigateWithCurtain("/", { color: "#1d1d1b" });
   };
 
-  if (mode === "vertical") {
+  if (mode === "vertical" && isDesktop) {
     return (
-      <>
-        {/* Desktop left-edge vertical sidebar rail (for /work horizontal bookshelf) */}
-        <header
-          className="hidden lg:flex fixed top-0 left-0 bottom-0 flex-col items-center justify-between py-6 border-r"
-          style={{
-            width: "var(--work-rail-w)",
-            backgroundColor: menuOpen ? "var(--ink-primary)" : "var(--paper-base)",
-            borderColor: menuOpen ? "rgba(205,198,190,0.22)" : "var(--rule-mid)",
-            color: menuOpen ? "var(--paper-base)" : "var(--ink-primary)",
-            zIndex: "var(--z-nav)",
-            transition: "background-color 280ms ease, color 280ms ease, border-color 280ms ease",
-          }}
-        >
+      <header
+        data-cursor-theme={menuOpen ? "dark" : undefined}
+        className="flex fixed top-0 left-0 bottom-0 flex-col items-center justify-between py-6 border-r"
+        style={{
+          width: "var(--work-rail-w)",
+          backgroundColor: menuOpen ? "var(--ink-primary)" : "var(--paper-base)",
+          borderColor: menuOpen
+            ? menuNavigating
+              ? "transparent"
+              : "rgba(205,198,190,0.22)"
+            : "var(--rule-mid)",
+          color: menuOpen ? "var(--paper-base)" : "var(--ink-primary)",
+          zIndex: "var(--z-nav)",
+          transition: "background-color 280ms ease, color 280ms ease, border-color 280ms ease",
+        }}
+      >
+        <div style={{ opacity: menuNavigating ? 0 : 1, transition: "opacity 280ms ease" }}>
           <HamburgerButton menuOpen={menuOpen} onToggle={toggleMenu} barWidth="w-7" />
-
-          <a
-            href="/"
-            onClick={handleHome}
-            className="font-masthead writing-vertical rotate-180 text-xl tracking-wide whitespace-nowrap hover:opacity-75 transition-opacity"
-            aria-label={`${PROFILE.paperTitle} home`}
-          >
-            {PROFILE.paperTitle}
-          </a>
-
-          <span className="writing-vertical rotate-180 text-xs font-body tracking-wide opacity-80 whitespace-nowrap">
-            {PROFILE.location}
-          </span>
-        </header>
-
-        {/* Tablet/Mobile top horizontal bar */}
-        <div className="lg:hidden">
-          <HorizontalNavBar
-            menuOpen={menuOpen}
-            onToggleMenu={toggleMenu}
-            onGoHome={handleHome}
-          />
         </div>
-      </>
+
+        <a
+          href="/"
+          onClick={handleHome}
+          className="font-masthead writing-vertical rotate-180 text-xl tracking-wide whitespace-nowrap hover:opacity-75 transition-opacity"
+          style={{ opacity: menuNavigating ? 0 : 1, transition: "opacity 280ms ease" }}
+          aria-label={`${PROFILE.paperTitle} home`}
+        >
+          {PROFILE.paperTitle}
+        </a>
+
+        <span
+          className="writing-vertical rotate-180 text-xs font-body tracking-wide whitespace-nowrap"
+          style={{ opacity: menuNavigating ? 0 : 0.8, transition: "opacity 280ms ease" }}
+        >
+          {PROFILE.location}
+        </span>
+      </header>
     );
   }
 
   return (
     <HorizontalNavBar
       menuOpen={menuOpen}
+      menuNavigating={menuNavigating}
       onToggleMenu={toggleMenu}
       onGoHome={handleHome}
     />
@@ -71,27 +84,37 @@ export function NewspaperNav({ mode = "horizontal" }: NewspaperNavProps) {
 
 function HorizontalNavBar({
   menuOpen,
+  menuNavigating,
   onToggleMenu,
   onGoHome,
 }: {
   menuOpen: boolean;
+  menuNavigating: boolean;
   onToggleMenu: () => void;
   onGoHome: (e: React.MouseEvent) => void;
 }) {
   return (
     <header
+      data-cursor-theme={menuOpen ? "dark" : undefined}
       className="sticky top-0 left-0 right-0 flex items-center justify-between gap-2 safe-px border-b"
       style={{
         height: "var(--nav-h)",
         backgroundColor: menuOpen ? "var(--ink-primary)" : "var(--paper-base)",
-        borderColor: menuOpen ? "rgba(205,198,190,0.22)" : "var(--rule-mid)",
+        borderColor: menuOpen
+          ? menuNavigating
+            ? "transparent"
+            : "rgba(205,198,190,0.22)"
+          : "var(--rule-mid)",
         color: menuOpen ? "var(--paper-base)" : "var(--ink-primary)",
         zIndex: "var(--z-nav)",
         transition: "background-color 280ms ease, color 280ms ease, border-color 280ms ease",
       }}
     >
       {/* Left: Dateline location */}
-      <div className="flex-1 flex items-center min-w-0">
+      <div
+        className="flex-1 flex items-center min-w-0"
+        style={{ opacity: menuNavigating ? 0 : 1, transition: "opacity 280ms ease" }}
+      >
         <span className="hidden sm:inline text-sm md:text-[15px] font-body tracking-tight opacity-85 whitespace-nowrap">
           {PROFILE.location}
         </span>
@@ -101,7 +124,10 @@ function HorizontalNavBar({
       </div>
 
       {/* Center: Fraktur wordmark */}
-      <div className="flex items-center justify-center shrink-0">
+      <div
+        className="flex items-center justify-center shrink-0"
+        style={{ opacity: menuNavigating ? 0 : 1, transition: "opacity 280ms ease" }}
+      >
         <a
           href="/"
           onClick={onGoHome}
@@ -113,7 +139,10 @@ function HorizontalNavBar({
       </div>
 
       {/* Right: Pure borderless 2-line hamburger */}
-      <div className="flex-1 flex items-center justify-end min-w-0">
+      <div
+        className="flex-1 flex items-center justify-end min-w-0"
+        style={{ opacity: menuNavigating ? 0 : 1, transition: "opacity 280ms ease" }}
+      >
         <HamburgerButton menuOpen={menuOpen} onToggle={onToggleMenu} />
       </div>
     </header>

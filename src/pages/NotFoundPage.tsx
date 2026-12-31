@@ -60,7 +60,7 @@ export function NotFoundPage() {
             data-cursor="OPEN"
             onClick={(e) => {
               e.preventDefault();
-              void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
+              void navigateWithCurtain("/work", { color: "#1d1d1b", horizontal: true });
             }}
             className="oval-cta"
           >

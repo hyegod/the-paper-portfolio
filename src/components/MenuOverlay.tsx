@@ -14,6 +14,7 @@ const MENU_ITEMS = [
 export function MenuOverlay() {
   const {
     menuOpen,
+    menuNavigating,
     setMenuOpen,
     navigateWithCurtain,
     openContact,
@@ -63,21 +64,50 @@ export function MenuOverlay() {
       })
       .to(words, {
         yPercent: -108,
-        duration: 0.24,
-        stagger: 0.022,
+        duration: 0.34,
+        stagger: 0.028,
         ease: "power3.in",
       })
-      .to(extras, { opacity: 0, y: 10, duration: 0.16, ease: "power2.in" }, "<")
+      .to(extras, { opacity: 0, y: 10, duration: 0.22, ease: "power2.in" }, "<")
       .to(
         root,
         {
           clipPath: "inset(0% 0% 100% 0%)",
-          duration: 0.34,
-          ease: "power3.in",
+          duration: 0.46,
+          ease: "power3.inOut",
         },
         "-=0.1",
       );
   }, [menuOpen, instantMenuClose, rendered]);
+
+  // Smoothly drift menu typography out before WebGL torn-paper reveal takes over on navigation
+  useEffect(() => {
+    if (!menuNavigating || !rendered) return;
+    const root = rootRef.current;
+    if (!root) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    tlRef.current?.kill();
+    const words = root.querySelectorAll<HTMLElement>("[data-menu-word]");
+    const strike = root.querySelectorAll<HTMLElement>("[data-menu-strike]");
+    const extras = root.querySelectorAll<HTMLElement>("[data-menu-extra]");
+
+    tlRef.current = gsap
+      .timeline()
+      .to(strike, { scaleX: 0, transformOrigin: "right center", duration: 0.24, ease: "power2.in" })
+      .to(
+        words,
+        {
+          opacity: 0,
+          y: -16,
+          duration: 0.34,
+          stagger: 0.024,
+          ease: "power2.inOut",
+        },
+        "<",
+      )
+      .to(extras, { opacity: 0, y: 8, duration: 0.26, ease: "power2.inOut" }, "<");
+  }, [menuNavigating, rendered]);
 
   useEffect(() => {
     if (!rendered || !menuOpen) return;
@@ -86,7 +116,7 @@ export function MenuOverlay() {
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const focusTimer = window.setTimeout(() => {
-      firstBtnRef.current?.focus();
+      rootRef.current?.focus({ preventScroll: true });
     }, 60);
 
     if (!reduced) {
@@ -106,20 +136,20 @@ export function MenuOverlay() {
           { clipPath: "inset(0% 0% 100% 0%)" },
           {
             clipPath: "inset(0% 0% 0% 0%)",
-            duration: 0.5,
+            duration: 0.62,
             ease: "expo.inOut",
           },
         )
         .fromTo(
           words,
-          { yPercent: 112 },
+          { yPercent: 112, opacity: 1, y: 0 },
           {
             yPercent: 0,
-            duration: 0.68,
-            stagger: 0.055,
+            duration: 0.76,
+            stagger: 0.06,
             ease: "expo.out",
           },
-          "-=0.2",
+          "-=0.22",
         )
         .fromTo(
           strike,
@@ -188,8 +218,9 @@ export function MenuOverlay() {
       role="dialog"
       aria-modal="true"
       aria-label="Site navigation"
+      tabIndex={-1}
       data-cursor-theme="dark"
-      className="fixed inset-0 flex flex-col justify-between overflow-y-auto safe-px safe-pb"
+      className="fixed inset-0 flex flex-col justify-between overflow-y-auto safe-px safe-pb outline-none"
       style={{
         minHeight: "100dvh",
         maxHeight: "100dvh",
@@ -201,32 +232,34 @@ export function MenuOverlay() {
     >
       <nav
         aria-label="Primary overlay navigation"
-        className="flex-1 flex flex-col items-center justify-center py-4"
+        className="flex-1 flex flex-col items-center justify-center py-6"
         onMouseLeave={() => setHoveredTo(null)}
       >
         {MENU_ITEMS.map((item, idx) => {
           const active = isCurrent(item.to);
           const dimmed = hoveredTo !== null && hoveredTo !== item.to;
           return (
-            <div key={item.to} className="overflow-hidden py-0.5">
+            <div key={item.to} className="overflow-hidden -my-1 sm:-my-1.5 py-1.5 px-2">
               <a
                 ref={idx === 0 ? firstBtnRef : undefined}
                 href={item.to}
                 data-menu-word
                 data-cursor="OPEN"
                 onMouseEnter={() => setHoveredTo(item.to)}
-                onFocus={() => setHoveredTo(item.to)}
+                onFocus={(e) => {
+                  if (e.currentTarget.matches(":focus-visible")) setHoveredTo(item.to);
+                }}
                 onBlur={() => setHoveredTo(null)}
                 onClick={(e) => {
                   e.preventDefault();
                   void navigateWithCurtain(item.to, {
-                    color: "#cdc6be",
+                    color: "#1d1d1b",
                     horizontal: item.to === "/work",
                   });
                 }}
-                className="group relative inline-flex items-center justify-center px-3 font-display font-extrabold uppercase tracking-[-0.03em] leading-[0.83] transition-[letter-spacing,opacity] duration-300 hover:tracking-[0.015em]"
+                className="group relative inline-flex items-center justify-center px-4 pt-[0.08em] pb-[0.04em] font-display font-extrabold uppercase tracking-[-0.03em] leading-[0.94] transition-[letter-spacing,opacity] duration-300 hover:tracking-[0.015em]"
                 style={{
-                  fontSize: "clamp(3.3rem, min(16.5dvh, 20vw), 11.8rem)",
+                  fontSize: "clamp(3rem, min(14.5dvh, 19vw), 10.4rem)",
                   color: "var(--paper-base)",
                   opacity: dimmed ? 0.32 : 1,
                 }}
@@ -238,8 +271,8 @@ export function MenuOverlay() {
                     aria-hidden="true"
                     className="absolute left-0 right-0 z-20 pointer-events-none"
                     style={{
-                      top: "52%",
-                      height: "clamp(5px, 0.9dvh, 10px)",
+                      top: "54%",
+                      height: "clamp(5px, 0.85dvh, 9px)",
                       transform: "translateY(-50%)",
                       backgroundColor: "var(--accent-vermilion)",
                     }}

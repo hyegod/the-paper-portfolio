@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HamburgerButton } from "../components/NewspaperNav";
 import { GalleryDrawer } from "../components/GalleryDrawer";
 import { PostageStamp } from "../components/PostageStamp";
@@ -17,7 +18,7 @@ export function CaseStudyPage() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
-  useLenis({ orientation: "vertical" });
+  const lenisRef = useLenis({ orientation: "vertical" });
 
   const idx = PROJECTS.findIndex((p) => p.slug === slug);
   const project = idx >= 0 ? PROJECTS[idx] : null;
@@ -30,7 +31,12 @@ export function CaseStudyPage() {
     }
     setGalleryOpen(false);
     setGalleryIndex(0);
-  }, [project]);
+    const frame = requestAnimationFrame(() => {
+      lenisRef.current?.resize();
+      ScrollTrigger.refresh();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [project, lenisRef]);
 
   if (!project) return <NotFoundPage />;
 
@@ -42,6 +48,8 @@ export function CaseStudyPage() {
     setGalleryOpen(true);
   };
 
+  const closeGallery = useCallback(() => setGalleryOpen(false), []);
+
   return (
     <div className="min-h-[100dvh] overflow-x-clip" style={{ backgroundColor: "var(--paper-base)" }}>
       {/* Floating Top-Left BACK ALL pill + Top-Right pure 2-line Menu button */}
@@ -50,7 +58,7 @@ export function CaseStudyPage() {
         data-cursor="OPEN"
         onClick={(e) => {
           e.preventDefault();
-          void navigateWithCurtain("/work", { color: "#cdc6be", horizontal: true });
+          void navigateWithCurtain("/work", { color: "#1d1d1b", horizontal: true });
         }}
         className="fixed top-4 left-4 md:top-6 md:left-6 z-[82] inline-flex items-center gap-2 px-4 py-2 min-h-[44px] border border-[#1d1d1b] font-display font-extrabold uppercase text-sm sm:text-base tracking-wide hover:bg-[#1d1d1b] hover:text-[#cdc6be] transition-colors"
         style={{
@@ -159,7 +167,7 @@ export function CaseStudyPage() {
           </section>
 
           {/* Drop-cap Intro & Magnetic Oval CTA */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-12 md:py-16 safe-px">
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-9 md:py-12 safe-px">
             <p
               data-reveal="mask"
               className="lg:col-span-7 dropcap font-body text-[clamp(1.15rem,1.7vw,1.6rem)] leading-[1.48]"
@@ -181,7 +189,7 @@ export function CaseStudyPage() {
           </section>
 
           {/* Dashed Coupon Story Box + Framed Showcase Plate with Gallery Trigger */}
-          <section id="story" className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-16 safe-px">
+          <section id="story" className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 safe-px">
             <div
               data-reveal="stagger"
               className="lg:col-span-5 border border-dashed border-[#1d1d1b] rounded-[12px] p-5 sm:p-6 md:p-8 flex flex-col justify-between gap-8"
@@ -189,16 +197,16 @@ export function CaseStudyPage() {
               <div>
                 <div data-stagger-item className="flex items-start justify-between gap-4 mb-6">
                   <div>
-                    <h2 className="font-display font-extrabold uppercase text-[clamp(2.6rem,5vw,4.8rem)] leading-[0.84]">
+                    <h2 className="font-display font-extrabold uppercase text-[clamp(3.2rem,6vw,5.8rem)] leading-[0.82]">
                       The
                       <br />
                       Work
                     </h2>
-                    <span className="inline-block mt-1 px-2.5 py-0.5 bg-[#1d1d1b] text-[#cdc6be] font-display font-extrabold uppercase text-[clamp(2.1rem,4vw,3.6rem)] leading-[0.88]">
+                    <span className="inline-block mt-1 px-3 py-0.5 bg-[#1d1d1b] text-[#cdc6be] font-display font-extrabold uppercase text-[clamp(2.6rem,5vw,4.6rem)] leading-[0.86]">
                       Story
                     </span>
                   </div>
-                  <PostageStamp className="w-16 sm:w-20 md:w-24 shrink-0" />
+                  <PostageStamp className="w-20 sm:w-24 md:w-28 shrink-0" />
                 </div>
 
                 <div data-stagger-item className="space-y-4 font-body text-base md:text-lg leading-[1.58] opacity-90">
@@ -224,19 +232,21 @@ export function CaseStudyPage() {
 
             <div
               data-reveal="plate"
-              className="lg:col-span-7 relative border border-[#1d1d1b] overflow-hidden min-h-[300px] sm:min-h-[380px] md:min-h-[480px] bg-[#beb5ab]"
+              className="plate-frame lg:col-span-7 relative border border-[#1d1d1b] min-h-[300px] sm:min-h-[380px] md:min-h-[480px] bg-[#beb5ab]"
             >
-              <img
-                src={project.heroImage}
-                alt={`${project.title} showcase frame`}
-                width={960}
-                height={640}
-                className="w-full h-full object-cover"
-                style={{
-                  objectPosition: project.objectPosition ?? "center center",
-                  ...(project.imageFilter ? { ["--tone-filter" as string]: project.imageFilter } : {}),
-                }}
-              />
+              <div className="plate-zoom absolute inset-0">
+                <img
+                  src={project.heroImage}
+                  alt={`${project.title} showcase frame`}
+                  width={960}
+                  height={640}
+                  className="w-full h-full object-cover"
+                  style={{
+                    objectPosition: project.objectPosition ?? "center center",
+                    ...(project.imageFilter ? { ["--tone-filter" as string]: project.imageFilter } : {}),
+                  }}
+                />
+              </div>
               <button
                 type="button"
                 data-gallery-open="true"
@@ -275,18 +285,22 @@ export function CaseStudyPage() {
                   }}
                   className="group block"
                 >
-                  <div className="border border-[#1d1d1b] overflow-hidden aspect-[16/9] bg-[#beb5ab] mb-3">
-                    <img
-                      src={prevProject.thumbImage}
-                      alt={prevProject.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                      style={{
-                        objectPosition: prevProject.objectPosition ?? "center center",
-                        ...(prevProject.imageFilter
-                          ? { ["--tone-filter" as string]: prevProject.imageFilter }
-                          : {}),
-                      }}
-                    />
+                  <div className="plate-frame border border-[#1d1d1b] aspect-[16/9] bg-[#beb5ab] mb-3">
+                    <div className="plate-zoom">
+                      <img
+                        src={prevProject.thumbImage}
+                        alt={prevProject.title}
+                        width={640}
+                        height={360}
+                        className="w-full h-full object-cover"
+                        style={{
+                          objectPosition: prevProject.objectPosition ?? "center center",
+                          ...(prevProject.imageFilter
+                            ? { ["--tone-filter" as string]: prevProject.imageFilter }
+                            : {}),
+                        }}
+                      />
+                    </div>
                   </div>
                   <h3 className="font-display font-extrabold uppercase text-2xl group-hover:text-[#c03f13] transition-colors">
                     {prevProject.title}
@@ -323,18 +337,22 @@ export function CaseStudyPage() {
                   }}
                   className="group block"
                 >
-                  <div className="border border-[#1d1d1b] overflow-hidden aspect-[16/9] bg-[#beb5ab] mb-3">
-                    <img
-                      src={nextProject.thumbImage}
-                      alt={nextProject.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                      style={{
-                        objectPosition: nextProject.objectPosition ?? "center center",
-                        ...(nextProject.imageFilter
-                          ? { ["--tone-filter" as string]: nextProject.imageFilter }
-                          : {}),
-                      }}
-                    />
+                  <div className="plate-frame border border-[#1d1d1b] aspect-[16/9] bg-[#beb5ab] mb-3">
+                    <div className="plate-zoom">
+                      <img
+                        src={nextProject.thumbImage}
+                        alt={nextProject.title}
+                        width={640}
+                        height={360}
+                        className="w-full h-full object-cover"
+                        style={{
+                          objectPosition: nextProject.objectPosition ?? "center center",
+                          ...(nextProject.imageFilter
+                            ? { ["--tone-filter" as string]: nextProject.imageFilter }
+                            : {}),
+                        }}
+                      />
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-display font-extrabold uppercase text-2xl group-hover:text-[#c03f13] transition-colors">
@@ -357,7 +375,7 @@ export function CaseStudyPage() {
 
       <GalleryDrawer
         open={galleryOpen}
-        onClose={() => setGalleryOpen(false)}
+        onClose={closeGallery}
         title={project.title}
         items={project.galleryImages}
         initialIndex={galleryIndex}

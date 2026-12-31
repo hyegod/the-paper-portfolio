@@ -18,6 +18,7 @@ interface NavigateOptions {
 interface TransitionContextValue {
   bootReady: boolean;
   menuOpen: boolean;
+  menuNavigating: boolean;
   setMenuOpen: (open: boolean) => void;
   toggleMenu: () => void;
   contactOpen: boolean;
@@ -45,6 +46,7 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
   const curtainHostRef = useRef<HTMLDivElement | null>(null);
   const fallbackWipeRef = useRef<HTMLDivElement | null>(null);
   const preloaderRef = useRef<HTMLDivElement | null>(null);
+  const preloaderMarkRef = useRef<HTMLSpanElement | null>(null);
   const controllerRef = useRef<PaperCurtainController | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
@@ -52,7 +54,9 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
 
   const [bootReady, setBootReady] = useState(false);
   const [menuOpen, setMenuOpenState] = useState(false);
+  const [menuNavigating, setMenuNavigating] = useState(false);
   const [instantMenuClose, setInstantMenuClose] = useState(false);
+  const menuOpenRef = useRef(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactSubject, setContactSubject] = useState("Project Request");
   const [bwMode, setBwMode] = useState(false);
@@ -80,7 +84,9 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       if (open) {
         rememberTrigger();
         setInstantMenuClose(false);
+        setMenuNavigating(false);
       }
+      menuOpenRef.current = open;
       setMenuOpenState(open);
     },
     [rememberTrigger],
@@ -95,20 +101,27 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       color: "#1d1d1b",
       background: "#1d1d1b",
       backgroundOpacity: 0,
-      duration: 0.72,
+      duration: 0.92,
       ease: "power3.inOut",
-      amplitude: 0.22,
-      rippedFrequency: 3.8,
-      rippedAmplitude: 0.055,
-      curveFrequency: 1.1,
-      curveAmplitude: 0.1,
-      rippedDelta: 1.1,
-      rippedHeight: 0.08,
+      amplitude: 0.16,
+      rippedFrequency: 3.4,
+      rippedAmplitude: 0.042,
+      curveFrequency: 1.0,
+      curveAmplitude: 0.075,
+      rippedDelta: 1.05,
+      rippedHeight: 0.065,
     });
     controllerRef.current = controller;
 
     let cancelled = false;
+
+    // Hand off seamlessly from static index.html #boot-veil once React's preloaderRef is mounted
+    const handoffFrame = requestAnimationFrame(() => {
+      document.getElementById("boot-veil")?.remove();
+    });
+
     const hideVeil = () => {
+      document.getElementById("boot-veil")?.remove();
       const veil = preloaderRef.current;
       if (!veil) return;
       veil.style.opacity = "0";
@@ -116,47 +129,77 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       veil.style.pointerEvents = "none";
     };
 
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const markEl = preloaderMarkRef.current;
+    if (markEl && !reducedMotion) {
+      gsap.fromTo(
+        markEl,
+        { opacity: 0, y: 8 },
+        { opacity: 0.82, y: 0, duration: 0.48, delay: 0.14, ease: "power2.out" },
+      );
+    }
+
     const runBootPreload = async () => {
-      await preloadSiteAssets(1600);
+      await preloadSiteAssets({ minDurationMs: 950, timeoutMs: 4500 });
       if (cancelled) return;
 
-      ScrollTrigger.refresh();
-      setBootReady(true);
-
       const veil = preloaderRef.current;
+      const mark = preloaderMarkRef.current;
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const isHomeDesktop = window.location.pathname === "/" && window.innerWidth >= 768;
 
       if (!veil || reduced) {
+        ScrollTrigger.refresh();
+        setBootReady(true);
         hideVeil();
         return;
       }
 
+      // Stage 1 Exit: Fade out "The Farrelio Paper" mark COMPLETELY first, plus a calm dark ink beat
+      if (mark) {
+        await new Promise<void>((resolve) => {
+          gsap.to(mark, {
+            opacity: 0,
+            y: -12,
+            duration: 0.56,
+            ease: "power2.inOut",
+            overwrite: "auto",
+            onComplete: () => resolve(),
+            onInterrupt: () => resolve(),
+          });
+        });
+        if (cancelled) return;
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 180));
+        if (cancelled) return;
+      }
+
+      ScrollTrigger.refresh();
       veil.style.pointerEvents = "none";
 
+      // Stage 2 Entrance: Only after Stage 1 text is 100% gone, bring in the page cleanly
       if (isHomeDesktop) {
-        // Softly drop the ink veil so HomePage's broadsheet press-table arrival shines cleanly
-        gsap.to(veil, {
-          opacity: 0,
-          duration: 0.28,
-          ease: "power2.out",
-          onComplete: hideVeil,
+        // Seamless color-matched handoff to HomePage's #1d1d1b press table; broadsheet enters from off-screen
+        setBootReady(true);
+        requestAnimationFrame(() => {
+          if (!cancelled) hideVeil();
         });
       } else if (controller.isAvailable()) {
-        // Subpages & mobile tear open with WebGL newsprint fibers after everything is preloaded
+        // Subpages & mobile tear open slowly with WebGL newsprint fibers after text has cleared
         controller.setColor("#1d1d1b");
         controller.setHorizontal(false);
         controller.setFlip(true);
         await controller.setImage(null);
         if (cancelled) return;
         controller.setProgressImmediate(1);
+        setBootReady(true);
         hideVeil();
-        await controller.animateTo(0, 0.78, "expo.out");
+        await controller.animateTo(0, 1.25, "power3.inOut");
       } else {
+        setBootReady(true);
         gsap.to(veil, {
           yPercent: -100,
-          duration: 0.58,
-          ease: "expo.inOut",
+          duration: 1.05,
+          ease: "power3.inOut",
           onComplete: hideVeil,
         });
       }
@@ -170,11 +213,13 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
         setBootReady(true);
         hideVeil();
       }
-    }, 3200);
+    }, 6400);
 
     return () => {
       cancelled = true;
+      cancelAnimationFrame(handoffFrame);
       window.clearTimeout(bootGuard);
+      if (markEl) gsap.killTweensOf(markEl);
       controller.dispose();
       controllerRef.current = null;
     };
@@ -199,8 +244,10 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
         if (contactOpen) {
           setContactOpen(false);
           restoreLastFocus();
-        } else if (menuOpen) {
+        } else if (menuOpen && !busyRef.current) {
           setInstantMenuClose(false);
+          setMenuNavigating(false);
+          menuOpenRef.current = false;
           setMenuOpenState(false);
           restoreLastFocus();
         }
@@ -232,11 +279,14 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const toggleMenu = useCallback(() => {
+    if (busyRef.current) return;
     setMenuOpenState((prev) => {
       const next = !prev;
+      menuOpenRef.current = next;
       if (next) {
         rememberTrigger();
         setInstantMenuClose(false);
+        setMenuNavigating(false);
       } else {
         setInstantMenuClose(false);
         restoreLastFocus();
@@ -250,6 +300,8 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       rememberTrigger();
       setContactSubject(subject);
       setInstantMenuClose(true);
+      setMenuNavigating(false);
+      menuOpenRef.current = false;
       setMenuOpenState(false);
       setContactOpen(true);
     },
@@ -265,7 +317,7 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
   const toggleGrid = useCallback(() => setGridVisible((v) => !v), []);
 
   const runFallbackWipe = useCallback(
-    (color: string, horizontal: boolean, onMidpoint: () => void): Promise<void> => {
+    (color: string, horizontal: boolean, onMidpoint: () => void, skipCover = false): Promise<void> => {
       const wipe = fallbackWipeRef.current;
       if (!wipe) {
         onMidpoint();
@@ -283,17 +335,27 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
           wipe.style.visibility = "hidden";
           resolve();
         };
-        const timer = window.setTimeout(finish, 1400);
+        const timer = window.setTimeout(finish, 3200);
 
         const tl = gsap.timeline({ onComplete: finish, onInterrupt: finish });
         if (horizontal) {
-          tl.fromTo(wipe, { xPercent: 100, yPercent: 0 }, { xPercent: 0, duration: 0.42, ease: "power3.inOut" })
+          if (skipCover) {
+            tl.set(wipe, { xPercent: 0, yPercent: 0 })
+              .call(onMidpoint)
+              .to(wipe, { xPercent: -100, duration: 0.96, ease: "power3.inOut" }, "+=0.18");
+          } else {
+            tl.fromTo(wipe, { xPercent: 100, yPercent: 0 }, { xPercent: 0, duration: 0.78, ease: "power3.inOut" })
+              .call(onMidpoint)
+              .to(wipe, { xPercent: -100, duration: 0.96, ease: "power3.inOut" }, "+=0.18");
+          }
+        } else if (skipCover) {
+          tl.set(wipe, { xPercent: 0, yPercent: 0 })
             .call(onMidpoint)
-            .to(wipe, { xPercent: -100, duration: 0.48, ease: "expo.out" }, "+=0.04");
+            .to(wipe, { yPercent: -100, duration: 0.96, ease: "power3.inOut" }, "+=0.18");
         } else {
-          tl.fromTo(wipe, { yPercent: 100, xPercent: 0 }, { yPercent: 0, duration: 0.42, ease: "power3.inOut" })
+          tl.fromTo(wipe, { yPercent: 100, xPercent: 0 }, { yPercent: 0, duration: 0.78, ease: "power3.inOut" })
             .call(onMidpoint)
-            .to(wipe, { yPercent: -100, duration: 0.48, ease: "expo.out" }, "+=0.04");
+            .to(wipe, { yPercent: -100, duration: 0.96, ease: "power3.inOut" }, "+=0.18");
         }
       });
     },
@@ -305,6 +367,8 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       if (busyRef.current) return;
       if (to === location.pathname) {
         setInstantMenuClose(false);
+        setMenuNavigating(false);
+        menuOpenRef.current = false;
         setMenuOpenState(false);
         if (lenisRef.current) {
           lenisRef.current.scrollTo(0);
@@ -316,6 +380,8 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
 
       const performSwap = () => {
         setInstantMenuClose(true);
+        setMenuNavigating(false);
+        menuOpenRef.current = false;
         setMenuOpenState(false);
         navigate(to);
         if (lenisRef.current) {
@@ -332,29 +398,52 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
         return;
       }
 
+      const cameFromMenu = menuOpenRef.current;
       busyRef.current = true;
       setIsTransitioning(true);
-      const color = opts.color ?? "#1d1d1b";
-      const horizontal = opts.horizontal ?? false;
+
+      // Always use rich press-ink #1d1d1b so torn newsprint fibers contrast crisply over beige paper
+      const color = opts.color && opts.color !== "#cdc6be" ? opts.color : "#1d1d1b";
+      const horizontal = opts.horizontal ?? to === "/work";
 
       try {
+        // When leaving the dark MenuOverlay, smoothly fade out menu typography first so the dark ink handoff is seamless
+        if (cameFromMenu) {
+          setMenuNavigating(true);
+          await new Promise<void>((r) => window.setTimeout(r, 380));
+        }
+
         if (controller && controller.isAvailable()) {
           controller.setColor(color);
           controller.setHorizontal(horizontal);
           controller.setFlip(false);
           await controller.setImage(opts.image ?? null);
-          await controller.animateTo(1, 0.54, "power3.inOut");
+
+          if (cameFromMenu) {
+            // Seamless solid #1d1d1b handoff from dark menu into WebGL torn-paper reveal
+            controller.setProgressImmediate(1);
+          } else {
+            // Unhurried, weighted cover sweep across the current sheet
+            await controller.animateTo(1, 0.86, "power3.inOut");
+          }
+
           performSwap();
-          await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+
+          // Calm editorial settle beat so FitTextLine, hero images, and ScrollTrigger commit before reveal
+          await new Promise<void>((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(r, 180))),
+          );
+
           controller.setFlip(true);
-          await controller.animateTo(0, 0.62, "expo.out");
+          await controller.animateTo(0, 1.12, "power3.inOut");
         } else {
-          await runFallbackWipe(color, horizontal, performSwap);
+          await runFallbackWipe(color, horizontal, performSwap, cameFromMenu);
         }
       } catch {
         performSwap();
       } finally {
         busyRef.current = false;
+        setMenuNavigating(false);
         setIsTransitioning(false);
         requestAnimationFrame(() => ScrollTrigger.refresh());
       }
@@ -367,6 +456,7 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       value={{
         bootReady,
         menuOpen,
+        menuNavigating,
         setMenuOpen,
         toggleMenu,
         contactOpen,
@@ -398,15 +488,20 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
           inset: 0,
           width: "100vw",
           height: "100dvh",
-          backgroundColor: "var(--ink-primary)",
+          backgroundColor: "var(--ink-primary, #1d1d1b)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          zIndex: "var(--z-preloader)" as unknown as number,
+          zIndex: "var(--z-preloader, 120)" as unknown as number,
           pointerEvents: "auto",
         }}
       >
-        <span className="preloader-mark font-masthead text-[clamp(1.35rem,3.4vw,2.2rem)] tracking-wide text-[#cdc6be] select-none px-4 text-center">
+        <span
+          ref={preloaderMarkRef}
+          data-preloader-mark="true"
+          className="font-masthead text-[clamp(1.35rem,3.4vw,2.2rem)] tracking-wide text-[#cdc6be] select-none px-4 text-center"
+          style={{ opacity: 0 }}
+        >
           {PROFILE.paperTitle}
         </span>
       </div>

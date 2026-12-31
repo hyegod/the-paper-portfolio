@@ -15,7 +15,7 @@ export function ReviewDeck() {
   return (
     <section
       aria-label="Editorial specimen notes"
-      className="w-full py-10 md:py-16 safe-px"
+      className="w-full py-6 md:py-10 safe-px"
     >
       {/* Desktop (lg+): Overlapping fan-out deck */}
       <div

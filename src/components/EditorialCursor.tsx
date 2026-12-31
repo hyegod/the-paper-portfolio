@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import gsap from "gsap";
+import { useTransition } from "../context/TransitionContext";
 
 /**
  * Custom editorial ink cursor for fine desktop pointers only.
  * Zero React state updates on pointermove; uses gsap.quickTo for 60fps tracking.
+ * Resets cleanly across route changes & page transitions so labels never get stuck.
  */
 export function EditorialCursor() {
+  const { isTransitioning } = useTransition();
+  const location = useLocation();
   const [enabled, setEnabled] = useState(false);
   const dotRef = useRef<HTMLDivElement | null>(null);
   const labelRef = useRef<HTMLSpanElement | null>(null);
+  const resetStyleRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -82,8 +88,7 @@ export function EditorialCursor() {
       }
     };
 
-    const onOver = (e: PointerEvent) => {
-      const target = e.target instanceof Element ? e.target : null;
+    const syncFromTarget = (target: Element | null) => {
       if (!target) return;
       const cursorHost = target.closest<HTMLElement>("[data-cursor]");
       const themeHost = target.closest<HTMLElement>("[data-cursor-theme='dark']");
@@ -92,6 +97,15 @@ export function EditorialCursor() {
       if (nextLabel !== currentLabel || nextDark !== darkTheme) {
         applyStyle(nextLabel, nextDark);
       }
+    };
+
+    const onOver = (e: PointerEvent) => {
+      syncFromTarget(e.target instanceof Element ? e.target : null);
+    };
+
+    const onClick = (e: MouseEvent) => {
+      const target = e.target instanceof Element ? e.target : null;
+      requestAnimationFrame(() => syncFromTarget(target));
     };
 
     const onDown = () => {
@@ -111,20 +125,32 @@ export function EditorialCursor() {
 
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerover", onOver, { passive: true });
+    document.addEventListener("click", onClick, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
     window.addEventListener("pointerup", onUp, { passive: true });
     document.addEventListener("mouseleave", onLeave);
     window.addEventListener("blur", onLeave);
 
+    resetStyleRef.current = () => {
+      applyStyle("", false);
+    };
+
     return () => {
+      resetStyleRef.current = null;
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerover", onOver);
+      document.removeEventListener("click", onClick);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
       document.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("blur", onLeave);
     };
   }, [enabled]);
+
+  // Clear any active hover pill/dark-theme when route changes or curtain sweeps
+  useEffect(() => {
+    resetStyleRef.current?.();
+  }, [location.pathname, isTransitioning]);
 
   if (!enabled) return null;
 
